@@ -96,8 +96,8 @@ function scaleAction(act, st) {
 
 // ── 舞台 ─────────────────────────────────────────────────────────────────
 const STAGE_W = 960
-const STAGE_H = 540
-const GROUND_Y = 400
+const STAGE_H = 720
+const GROUND_Y = 620
 const MOB_X = 260
 const MOB_W = 90
 const MOB_H = 110
@@ -170,6 +170,8 @@ function hitboxRect(skill, cx, cy, facing) {
   let lt = hb.lt
   let rb = hb.rb
   let approx = false
+  // 召喚技能(無 lt / rb):以召喚物範圍預覽(召喚物放在施放位置)
+  if ((!lt || !rb) && hb.summonLt && hb.summonRb && !hb.range) return { ...boxAt(hb.summonLt, hb.summonRb, cx, cy, facing), approx: false }
   // chainAttack(Reflection):判定 = 前方 range;lt / rb 是命中後以目標為中心的濺射範圍(見 splashRect)
   if (!lt || !rb || (hb.chainAttack && hb.range)) {
     if (!hb.range) return null
@@ -179,6 +181,11 @@ function hitboxRect(skill, cx, cy, facing) {
   }
   const [x1, x2] = facing === 'right' ? [cx - rb[0], cx - lt[0]] : [cx + lt[0], cx + rb[0]]
   return { x1, y1: cy + lt[1], x2, y2: cy + rb[1], approx }
+}
+// lt / rb(素材面向左)→ 畫面矩形
+function boxAt(lt, rb, cx, cy, facing) {
+  const [x1, x2] = facing === 'right' ? [cx - rb[0], cx - lt[0]] : [cx + lt[0], cx + rb[0]]
+  return { x1, y1: cy + lt[1], x2, y2: cy + rb[1] }
 }
 // 連鎖攻擊的濺射範圍:以第一個命中目標(假怪物中心)為原點
 function splashRect(skill, facing) {
@@ -212,7 +219,7 @@ const GROUPS = [
 ]
 const grouped = computed(() => GROUPS.map((g) => ({
   key: g.key,
-  skills: skills.value.filter((s) => g.test(s.img)),
+  skills: skills.value.filter((s) => g.test(s.img) && !s.variantOf),
 })).filter((g) => g.skills.length))
 
 async function loadJob() {
@@ -222,6 +229,7 @@ async function loadJob() {
     const res = await fetch(`${BASE}/${job.value}/index.json`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     skills.value = await res.json()
+    preloadOrb()
   } catch (e) {
     loadError.value = String(e.message || e)
   }
@@ -446,9 +454,17 @@ function pickVariants(names) {
   return out
 }
 
-function anchorFor(node, cx, cy) {
+// 命中特效對齊點(節點 pos):1 / 5 = 腳底(光柱類,origin 在圖片底部)、2 = 頭頂、3 / 無 = 身體中心
+function hitAnchor(skill, node) {
+  const pos = nodeProp(skill, node, 'pos')
+  const r = mobRect()
+  if (pos === 1 || pos === 5) return { x: (r.x1 + r.x2) / 2, y: r.y2 }
+  if (pos === 2) return mobHead()
+  return mobCenter()
+}
+function anchorFor(node, cx, cy, skill) {
   const head = node.split('.')[0]
-  if (head === 'hit' || head === 'mob' || head === 'specialAffected') return mobCenter()
+  if (head === 'hit' || /^hit\d+$/.test(head) || head === 'mob' || head === 'specialAffected') return skill ? hitAnchor(skill, node) : mobCenter()
   if (head === 'ball' || head === 'shootobj') return { x: cx, y: cy }
   if (head === 'screen') return { x: STAGE_W / 2, y: STAGE_H / 2 }
   return { x: cx, y: cy }
@@ -465,20 +481,44 @@ function onSkillButton(skill, onlyNode = null) {
   cast(skill, onlyNode, true)
 }
 
+// 放置物 / 召喚物還在場上 → 快捷鍵(按住連發 / 循環)不重放,避免一直重設攻擊時程(技能按鈕 force 可強制重放)
+function placedActive(skill) {
+  return summons.some((s) => (s.baseId ?? s.skill.skillId) === skill.skillId && gameNow < s.end) || auraActive(skill.skillId)
+}
+
 async function cast(skill, onlyNode = null, force = false) {
   if (castPending) return
   if (!force && gameNow < player.actUntil) return
+  if (!force && placedActive(skill)) return
   castPending = true
-  const names = onlyNode ? [onlyNode] : pickVariants(Object.keys(skill.nodes))
+  // 召喚技能(有 summon.stand):summon.* / hit* 由召喚物處理,不當一般節點播放
+  // 連擊型(Baptism:summonedSequenceAttack)優先於一般召喚物
+  const seqSkill = !onlyNode && !!skill.sequence?.delays?.length
+  const auraCfg = !onlyNode ? AURA_SKILLS[skill.skillId] : null
+  const summonSkill = !onlyNode && !seqSkill && !!skill.nodes?.['summon.stand']
+  // 放置型:施放特效(effect / effect0 / prepare)用原技能,tile / special / hit / 範圍 / 傷害用狀態型態
+  const vSkill = variantSkill(skill)
+  const placeSkill = !onlyNode && !!vSkill.place && !!vSkill.nodes?.tile
+  const allNames = onlyNode ? [onlyNode] : pickVariants(Object.keys(skill.nodes))
+  const names = auraCfg ? allNames.filter((n) => !auraCfg.nodes.includes(n))
+    : (summonSkill || seqSkill) ? allNames.filter((n) => !/^(summon|hit\d*)\./.test(n))
+    : placeSkill ? allNames.filter((n) => !PLACE_NODES.includes(n) && !/^hit\d*\./.test(n)) : allNames
   loading.value = true
-  const loaded = await Promise.all(names.map((n) => loadNode(skill.skillId, n)))
+  const SUMMON_NODES = ['summon.summoned', 'summon.stand', 'summon.die', 'hit.0']
+  const [loaded, summonLoaded] = await Promise.all([
+    Promise.all(names.map((n) => loadNode(skill.skillId, n))),
+    summonSkill ? Promise.all(SUMMON_NODES.map((n) => (skill.nodes[n] ? loadNode(skill.skillId, n) : null)))
+      : placeSkill ? Promise.all(PLACE_NODES.map((n) => (vSkill.nodes[n] ? loadNode(vSkill.skillId, n) : null)))
+        : seqSkill ? Promise.all(skill.sequence.delays.map((_, i) => (skill.nodes[`hit.${i}`] ? loadNode(skill.skillId, `hit.${i}`) : null)))
+          : auraCfg ? Promise.all(auraCfg.nodes.map((n) => (skill.nodes[n] ? loadNode(skill.skillId, n) : null))) : null,
+  ])
   loading.value = false
   castPending = false
   const sc = scaleAction(primaryAction(skill), stage.value)
   const hitAt = delayHits.value ? (sc?.preHit || 0) : 0
   const cx = player.x
   const cy = GROUND_Y + player.y
-  const hb = hitboxRect(skill, cx, cy, player.facing)
+  const hb = (placeSkill || seqSkill) ? null : hitboxRect(skill, cx, cy, player.facing)
   const inRange = !hb || overlaps(hb, mobRect())
   // 飛行路徑:發射點 → 目標中心
   const [emitX, emitY] = BALL_EMIT[skill.skillId] || BALL_EMIT.default
@@ -506,9 +546,13 @@ async function cast(skill, onlyNode = null, force = false) {
     const travel = /^(ball|shootobj)(\.|$)/.test(tr.node)
       ? { from, to, beam: (tr.frames[0]?.w || 0) >= 300 }
       : null
-    return { ...tr, frames, total, z, anchor: anchorFor(tr.node, cx, cy), offset, dmgAt, travel }
+    return { ...tr, frames, total, z, anchor: anchorFor(tr.node, cx, cy, skill), offset, dmgAt, travel }
   }).sort((a, b) => a.z - b.z)
-  const cycle = Math.max(sc?.total || 0, ...tracks.map((tr) => tr.offset + tr.total))
+  // 放置 / 召喚技能:一輪 = 到放置物 / 召喚物結束(循環模式等它結束才重放)
+  const seqMs = seqSkill ? (skill.nodes['summon.summoned']?.durationMs || 0) + skill.sequence.delays.reduce((a, b) => a + b, 0) + 1000 : 0
+  const placeMs = placeSkill ? vSkill.place.durationMs : summonSkill ? hitAt + (skill.hitbox?.summonSec || 30) * 1000
+    : auraCfg ? (skill.timeSec || 30) * 1000 : seqMs
+  const cycle = Math.max(sc?.total || 0, placeMs, ...tracks.map((tr) => tr.offset + tr.total))
   // 角色動作:地面施放期間鎖定移動
   player.act = sc
   player.actStart = gameNow
@@ -521,20 +565,470 @@ async function cast(skill, onlyNode = null, force = false) {
   activeNodes.value = names
   cycleMs.value = cycle
   hitMarks.value = tracks.filter((tr) => tr.dmgAt != null).map((tr) => ({ node: tr.node, at: tr.dmgAt }))
-  // 傷害數字:命中時點(最早的 hit 傷害時點;無 hit 節點則用出手點)
-  if (inRange && skill.damagePct) {
+  if (summonSkill) spawnSummon(skill, summonLoaded, cx, cy, player.facing, c.start + hitAt)
+  if (placeSkill) spawnPlacement(skill, vSkill, summonLoaded, cx, cy, player.facing, c.start)
+  if (auraCfg) spawnAura(skill, summonLoaded, c.start)
+  if (seqSkill) spawnSequence(skill, summonLoaded, cx, cy, player.facing, c.start + (skill.nodes['summon.summoned']?.durationMs || 0))
+  // 傷害數字:命中時點(最早的 hit 傷害時點;無 hit 節點則用出手點);召喚技能由召喚物攻擊時才算
+  if (!summonSkill && !placeSkill && !seqSkill && inRange && skill.damagePct) {
     const at = hitMarks.value.length ? Math.min(...hitMarks.value.map((m) => m.at)) : hitAt
     scheduleDamage(skill, c.start + at)
+    queueOrbPassive(skill, c.start + at)
   }
 }
 
 function stop() {
   casts = []
+  summons = []
+  orbPending = []
+  orbCdUntil = -Infinity
+  auras = []
+  orbActPending = []
   dmgPops = []
   lastCast = null
   player.act = null
   player.actUntil = 0
   activeNodes.value = []
+}
+
+// ── 光暗狀態(夜光):依狀態換成對應型態的技能 ─────────────────────────────────
+// Aether Conduit(混沌共鳴):光 400021041 橫向 / 暗 400021049 直向 / 平衡 400021050 十字(橫 + 直兩個範圍)
+//   三型態共用施放動作與施放特效(effect / effect0 / prepare 取光的),tile / special / hit / 範圍 / 傷害各自不同
+const mirrorState = ref('equilibrium')
+const MIRROR_VARIANTS = {
+  400021041: { light: 400021041, dark: 400021049, equilibrium: 400021050 },
+}
+function variantSkill(skill) {
+  const id = MIRROR_VARIANTS[skill.skillId]?.[mirrorState.value]
+  return (id && skillById(id)) || skill
+}
+
+// ── 放置型(Aether Conduit):放在角色腳下,attackDelay 後每 intervalMs 攻擊一次,持續 durationMs ────────
+//   次數 = ceil((持續 − attackDelay) / 間隔):光 24 / 暗 28 / 平衡 28(與戰鬥模擬 ticks 一致)
+//   tile 循環 = 共鳴器本體(attackDelay 後到結束);special = tile 前 5 格 + alpha 255→0 = 結束淡出,只在最後播一次
+//   每次攻擊:目標 hit(randomHitOrigin 抖動)+ 傷害數字
+//   範圍:lt / rb,有 lt2 / rb2 時(平衡)兩個範圍任一命中即可
+const PLACE_NODES = ['tile', 'special', 'hit.0']
+function spawnPlacement(base, vs, [tile, special, hit], x, y, facing, start) {
+  const pl = vs.place
+  summons = summons.filter((s) => s.baseId !== base.skillId)
+  const first = start + (pl.attackDelayMs || 0)
+  const end = start + pl.durationMs
+  summons.push({
+    kind: 'place', baseId: base.skillId, skill: vs, x, y, facing, start, end, first,
+    count: Math.ceil((pl.durationMs - (pl.attackDelayMs || 0)) / pl.intervalMs - 1e-9),
+    interval: pl.intervalMs, done: 0, tile, special, hit, lastAttack: -Infinity,
+  })
+}
+function placementRects(s) {
+  const hb = s.skill.hitbox || {}
+  const out = []
+  if (hb.lt && hb.rb) out.push(boxAt(hb.lt, hb.rb, s.x, s.y, s.facing))
+  if (hb.lt2 && hb.rb2) out.push(boxAt(hb.lt2, hb.rb2, s.x, s.y, s.facing))
+  return out
+}
+function placementAttack(s, at) {
+  s.lastAttack = at
+  if (!placementRects(s).some((r) => overlaps(r, mobRect()))) return
+  if (s.hit) {
+    const j = nodeProp(s.skill, 'hit.0', 'randomHitOrigin') || 0
+    const a = hitAnchor(s.skill, 'hit.0')
+    casts.push({
+      skill: s.skill, start: at, facing: s.facing, cycle: s.hit.total, onlyNode: 'hit.0', hb: null, inRange: true, fx: true,
+      tracks: [{ ...s.hit, anchor: { x: a.x + (Math.random() * 2 - 1) * j, y: a.y + (Math.random() * 2 - 1) * j }, offset: 0, dmgAt: null }],
+    })
+  }
+  if (s.skill.damagePct) scheduleDamage(s.skill, at)
+}
+
+// ── 解放寶珠 被動追擊(Liberation Orb 400021105)────────────────────────────────
+// 光技能(wz 105 skillList2)/ 暗技能(skillList3)命中 → 依狀態觸發:光狀態 + 光技能 → 光追擊、暗狀態 + 暗技能 → 暗追擊、
+//   平衡 + 任一光 / 暗技能 → 兩種同時;不符合(例:光狀態放暗技能)不觸發也不進冷卻;共用冷卻 6 秒(105 common x = 6)
+//   光 400021107:出現在被命中的怪物身上(使用者確認)— effect(平衡時改 effect2 雙色)+ special 光十字爆發 + hit,
+//     傷害於 delayedTime 660ms 後(750% × 4)
+//   暗 400021108:角色身上 effect;ball 光彈於 240ms(common x,推測為發射延遲)從角色前上方(pointInfo p1)射向目標,
+//     抵達時播 hit + 傷害(750% × 4)。速度 wz 無明確欄位:預設把 common v = 1000 當 bulletSpeed,
+//     飛行 ms = 距離 × 150 / 速度(meaegi 投射物公式),頁面可調
+const ORB = {
+  lightId: 400021107,
+  darkId: 400021108,
+  cdMs: 6000,
+  light: [27001100, 27101100, 27111100, 27111101, 27121100, 27141001],
+  dark: [27001201, 27101202, 27111202, 27121202, 27121201, 27120211],
+  darkLaunch: 240,
+}
+const orbBallSpeed = ref(1000)
+const orbPassive = ref(true)
+const ORB_ACTIVE_ID = 400021105
+let orbCdUntil = -Infinity
+let orbPending = []                  // [{ at, skillId }]
+const orbNodes = {}                  // `${id}/${node}` → loaded track
+async function preloadOrb() {
+  const want = [
+    [ORB.lightId, ['effect', 'effect2', 'special', 'hit.0']], [ORB.darkId, ['effect', 'ball', 'hit.0']],
+    [400021109, ['effect', 'special', 'ball.0', 'ball2.0', 'special3']], [400021110, ['effect', 'special', 'ball.0', 'special3']],
+  ]
+  for (const [id, nodes] of want) {
+    if (!skillById(id)) continue
+    for (const n of nodes) orbNodes[`${id}/${n}`] = await loadNode(id, n)
+  }
+}
+function queueOrbPassive(skill, at) {
+  if (!orbPassive.value) return
+  const id = skill.skillId
+  if (!ORB.light.includes(id) && !ORB.dark.includes(id)) return
+  orbPending.push({ at, id })
+}
+function orbFx(skill, start, tracks) {
+  const len = (t) => (t.orbit ? t.orbit.fireAt + t.orbit.fly : t.offset + t.total)
+  casts.push({ skill, start, facing: player.facing, cycle: Math.max(...tracks.map(len)), onlyNode: 'orb', hb: null, inRange: true, fx: true, tracks })
+}
+function fireOrb(id, at) {
+  if (at < orbCdUntil) return
+  if (auraActive(ORB_ACTIVE_ID)) return   // 主動 buff 期間不觸發被動追擊
+  // 觸發依光暗狀態(使用者確認):光狀態只有光技能觸發光追擊、暗狀態只有暗技能觸發暗追擊;平衡任一光 / 暗技能同時觸發兩種
+  const st = mirrorState.value
+  const eq = st === 'equilibrium'
+  const doLight = eq || (st === 'light' && ORB.light.includes(id))
+  const doDark = eq || (st === 'dark' && ORB.dark.includes(id))
+  if (!doLight && !doDark) return
+  orbCdUntil = at + ORB.cdMs
+  const cx = player.x
+  const cy = GROUND_Y + player.y
+  const dir = player.facing === 'right' ? 1 : -1
+  const mob = mobRect()
+  const ls = skillById(ORB.lightId)
+  const ds = skillById(ORB.darkId)
+  const N = (k) => orbNodes[k]
+  const at0 = (tr, extra = {}) => tr && ({ ...tr, anchor: { x: cx, y: cy }, offset: 0, dmgAt: null, ...extra })
+  if (doLight && ls) {
+    // 出現在被命中的怪物身上(觸發本身就是命中該怪物 → 不另判範圍)
+    // 素材以角色腳底為基準設計(origin 在圖片下方)→ 對齊怪物腳底
+    const mr = mobRect()
+    const onMob = (tr, extra = {}) => tr && ({ ...tr, anchor: { x: (mr.x1 + mr.x2) / 2, y: mr.y2 }, offset: 0, dmgAt: null, ...extra })
+    const tracks = [onMob(N(`${ORB.lightId}/${eq ? 'effect2' : 'effect'}`)), onMob(N(`${ORB.lightId}/special`), { z: -1 })]
+    const delay = nodeProp(ls, 'hit.0', 'delayedTime') || 0
+    if (N(`${ORB.lightId}/hit.0`)) tracks.push({ ...N(`${ORB.lightId}/hit.0`), anchor: hitAnchor(ls, 'hit.0'), offset: delay, dmgAt: null, z: 1 })
+    orbFx(ls, at, tracks.filter(Boolean))
+    scheduleDamage(ls, at + delay)
+  }
+  if (doDark && ds) {
+    const tracks = eq ? [] : [at0(N(`${ORB.darkId}/effect`))]
+    const hb = ds.hitbox
+    const hit = hb.lt && overlaps(boxAt(hb.lt, hb.rb, cx, cy, player.facing), mob)
+    const ball = N(`${ORB.darkId}/ball`)
+    if (hit && ball) {
+      const from = { x: cx + dir * 45, y: cy - 49 }
+      const to = mobCenter()
+      const fly = Math.max(1, (Math.hypot(to.x - from.x, to.y - from.y) * 150) / Math.max(1, orbBallSpeed.value))
+      tracks.push({ ...ball, anchor: from, offset: ORB.darkLaunch, dmgAt: null, travel: { from, to, beam: false, dur: fly } })
+      const arrive = ORB.darkLaunch + fly
+      if (N(`${ORB.darkId}/hit.0`)) tracks.push({ ...N(`${ORB.darkId}/hit.0`), anchor: hitAnchor(ds, 'hit.0'), offset: arrive, dmgAt: null, z: 1 })
+      scheduleDamage(ds, at + arrive)
+    }
+    if (tracks.filter(Boolean).length) orbFx(ds, at, tracks.filter(Boolean))
+  }
+}
+function updateOrb() {
+  const due = orbPending.filter((p) => gameNow >= p.at)
+  orbPending = orbPending.filter((p) => gameNow < p.at)
+  for (const p of due) fireOrb(p.id, p.at)
+}
+
+// ── 主動 buff 光環(Liberation Orb 400021105)──────────────────────────────────
+// 施放:effect(一般節點)。光環跟著角色(位置 / 面向),持續 timeSec(45 秒):
+//   寶珠 special.0(大,粉紫)= 平衡 / special.1(小,藍)= 光或暗(推測)— 角色背後上方,z −3;依當下狀態切換
+//   腳下魔法陣 repeat、光點 repeat0(第一格 1620ms = 等施放特效播完)
+//   各層播完後從 repeatIdx 開始循環;結束時播 end0(魔法陣)/ end1(光點)/ end2(大寶珠)/ end3(小寶珠)
+//   持續期間被動追擊不觸發(使用者確認)
+const AURA_SKILLS = {
+  400021105: {
+    layers: [
+      { node: (st) => (st === 'equilibrium' ? 'special.0' : 'special.1'), end: (st) => (st === 'equilibrium' ? 'end2' : 'end3'), behind: true },
+      { node: () => 'repeat', end: () => 'end0', behind: true },
+      { node: () => 'repeat0', end: () => 'end1', behind: false },
+    ],
+    nodes: ['special.0', 'special.1', 'repeat', 'repeat0', 'end0', 'end1', 'end2', 'end3'],
+  },
+}
+let auras = []
+function auraActive(skillId) {
+  return auras.some((a) => a.skill.skillId === skillId && gameNow < a.end)
+}
+function spawnAura(skill, loaded, start) {
+  auras = auras.filter((a) => a.skill.skillId !== skill.skillId)
+  const cfg = AURA_SKILLS[skill.skillId]
+  const map = Object.fromEntries(cfg.nodes.map((n, i) => [n, loaded[i]]))
+  auras.push({ skill, cfg, map, start, end: start + (skill.timeSec || 30) * 1000, endState: null })
+}
+// 播完一輪後從 repeatIdx 開始循環
+function frameRepeat(track, tt, repeatIdx) {
+  if (!track?.frames?.length) return null
+  if (tt < track.total) return frameAt(track, tt)?.f
+  const loop = track.frames.slice(repeatIdx || 0)
+  const loopTotal = loop.reduce((a, f) => a + f.delay, 0) || 1
+  let r = (tt - track.total) % loopTotal
+  for (const f of loop) { if (r < f.delay) return f; r -= f.delay }
+  return loop[0]
+}
+function drawAuras(ctx, behind) {
+  const mirror = player.facing === 'right'
+  const x = player.x
+  const y = GROUND_Y + player.y
+  for (const a of auras) {
+    if (gameNow < a.end) a.endState = mirrorState.value   // 結束動畫用結束當下的狀態
+    for (const layer of a.cfg.layers) {
+      if (layer.behind !== behind) continue
+      let f = null
+      if (gameNow < a.end) {
+        const n = layer.node(mirrorState.value)
+        f = frameRepeat(a.map[n], gameNow - a.start, nodeProp(a.skill, n, 'repeatIdx'))
+      } else {
+        const tr = a.map[layer.end(a.endState)]
+        f = tr && frameAt(tr, gameNow - a.end)?.f
+      }
+      if (f?.img) drawSprite(ctx, f.img, x, y, f.origin[0], f.origin[1], mirror)
+    }
+  }
+}
+function updateAuras() {
+  auras = auras.filter((a) => gameNow < a.end + 1000)
+}
+
+// ── 主動寶珠攻擊(Liberation Orb 主動期間)──────────────────────────────────────
+// 主動 buff 期間任一攻擊命中 → 觸發寶珠(間隔 ≥ 900ms:105 common w = 900 / t = 0.9;最多 20 次:v2 = 20)
+//   型態:平衡 400021110(ball.0 紫)/ 失衡 400021109(光 ball.0 藍、暗 ball2.0 粉)
+//   角色身上:effect(光環寶珠發射閃光)+ special(大魔法陣,角色後方)
+//   10 顆寶珠(s)環繞魔法陣:中心 = pointInfo p1(79, −80,角色背後上方)、半徑 失衡 170 / 平衡 190(wz q2 120 / 135 偏內,依使用者調整)、
+//     固定排在圓周上不旋轉;每 60ms(u2)依序出現一顆,w = 600ms 時 10 顆同時射向目標(使用者確認;s2 / w2 用途未知)
+//     飛行速度 = v(450)當作 px/s(使用者確認原本的 bulletSpeed 公式太快;頁面可調)→ 抵達目標播 special3
+//     每顆寶珠 = 1 段、各自獨立跳數字 → 一次觸發 10 顆 = 10 段(與戰鬥模擬 hitsPerTrigger 10 一致;使用者確認)
+//   傷害% 取型態技能 damagePct(平衡 1300 / 失衡 1200;魔力加成未計)
+const ORB_ACT = {
+  balance: 400021110, imbalance: 400021109, icdMs: 900, maxTriggers: 20, balls: 10, launch: [79, -80],
+  stagger: 60, speed: 450, hover: 600, spinDegPer100ms: 0,   // 使用者確認寶珠不旋轉(w2 = 30 用途未知)
+  ring: { 400021109: { r: 170, dir: -1 }, 400021110: { r: 190, dir: 1 } },   // 半徑:wz q2 為 120 / 135,使用者確認要再外面 → 各 +50 / +55
+}
+const ORB_SKILL_IDS = new Set([400021105, 400021107, 400021108, 400021109, 400021110])
+let orbActPending = []
+const orbActSpeed = ref(800)   // px/s;450(= wz v)使用者覺得太慢 → 800
+function activeOrbAura() {
+  return auras.find((a) => a.skill.skillId === ORB_ACTIVE_ID && gameNow < a.end) || null
+}
+function onAttackHit(skill, at) {
+  if (ORB_SKILL_IDS.has(skill.skillId)) return
+  const a = activeOrbAura()
+  if (!a || at >= a.end) return
+  a.triggers ??= 0
+  a.lastTrigger ??= -Infinity
+  if (a.triggers >= ORB_ACT.maxTriggers || at - a.lastTrigger < ORB_ACT.icdMs) return
+  a.triggers++
+  a.lastTrigger = at
+  orbActPending.push(at)
+}
+function fireOrbActive(at) {
+  const st = mirrorState.value
+  const eq = st === 'equilibrium'
+  const id = eq ? ORB_ACT.balance : ORB_ACT.imbalance
+  const sk = skillById(id)
+  if (!sk) return
+  const N = (n) => orbNodes[`${id}/${n}`]
+  const ball = N(!eq && st === 'dark' ? 'ball2.0' : 'ball.0')
+  const cx = player.x
+  const cy = GROUND_Y + player.y
+  const back = player.facing === 'right' ? -1 : 1      // 素材面向左:+x = 角色背後
+  const tracks = []
+  if (N('effect')) tracks.push({ ...N('effect'), anchor: { x: cx, y: cy }, offset: 0, dmgAt: null })
+  if (N('special')) tracks.push({ ...N('special'), anchor: { x: cx, y: cy }, offset: 0, dmgAt: null, z: -1 })
+  const to0 = mobCenter()
+  const rnd = (r) => (Math.random() * 2 - 1) * r
+  const ring = ORB_ACT.ring[id]
+  const center = { x: cx + back * ORB_ACT.launch[0], y: cy + ORB_ACT.launch[1] }
+  const spin = ((ORB_ACT.spinDegPer100ms * Math.PI) / 180 / 100) * ring.dir * -back   // rad/ms(面向右時鏡像)
+  const ringPos = (a0, t) => ({ x: center.x + ring.r * Math.cos(a0 + spin * t), y: center.y + ring.r * Math.sin(a0 + spin * t) })
+  const arrivals = []
+  for (let i = 0; i < ORB_ACT.balls; i++) {
+    const a0 = (i / ORB_ACT.balls) * Math.PI * 2
+    const appearAt = i * ORB_ACT.stagger
+    const fireAt = ORB_ACT.hover
+    const from = ringPos(a0, fireAt)
+    const to = { x: to0.x + rnd(15), y: to0.y + rnd(15) }
+    const fly = Math.max(1, (Math.hypot(to.x - from.x, to.y - from.y) / Math.max(1, orbActSpeed.value)) * 1000)
+    if (ball) {
+      tracks.push({
+        ...ball, anchor: from, offset: 0, dmgAt: null,
+        orbit: { ringPos, a0, appearAt, fireAt, from, to, fly, repeatIdx: nodeProp(sk, ball.node, 'repeatIdx') ?? 0 },
+      })
+    }
+    if (N('special3')) tracks.push({ ...N('special3'), anchor: to, offset: fireAt + fly, dmgAt: null, z: 1 })
+    // 每顆寶珠 = 1 段傷害,各自獨立(都從頭頂第 0 行開始;使用者確認)
+    arrivals.push(fireAt + fly)
+  }
+  orbFx(sk, at, tracks)
+  for (const t0 of arrivals) scheduleDamage(sk, at + t0, { lines: 1 })
+}
+function updateOrbActive() {
+  const due = orbActPending.filter((p) => gameNow >= p)
+  orbActPending = orbActPending.filter((p) => gameNow < p)
+  for (const p of due) fireOrbActive(p)
+}
+
+// ── 連擊型召喚(Baptism of Light and Darkness):summonedSequenceAttack ─────────────────
+// 施放開始 + summon.summoned(780ms,隱形召喚物出現)後依序打 hit/0 ~ hit/12,間隔 = sequence.delays(0,300,300,270 … 60,360)
+// 每擊:範圍(lt / rb,以施放位置為中心)內有目標 → 目標中心播 hit/i(各方向的斬擊,origin 錯開;pos 3)
+//   傷害 = 該節點 delayedTime 後(一般 140ms、終結 hit/12 540ms),attackCount 行
+function spawnSequence(skill, hits, x, y, facing, start) {
+  summons = summons.filter((s) => s.baseId !== skill.skillId)
+  let tt = start
+  const steps = skill.sequence.delays.map((d, i) => {
+    tt += d
+    return { at: tt, i }
+  })
+  summons.push({
+    kind: 'seq', baseId: skill.skillId, skill, x, y, facing, start, steps, idx: 0, hits,
+    end: tt + Math.max(0, ...hits.map((h) => h?.total || 0)),
+  })
+}
+function sequenceAttack(s, step) {
+  const hb = s.skill.hitbox || {}
+  const rect = hb.lt && hb.rb ? boxAt(hb.lt, hb.rb, s.x, s.y, s.facing) : null
+  if (rect && !overlaps(rect, mobRect())) return
+  const node = `hit.${step.i}`
+  const h = s.hits[step.i]
+  if (h) {
+    casts.push({
+      skill: s.skill, start: step.at, facing: s.facing, cycle: h.total, onlyNode: node, hb: null, inRange: true, fx: true,
+      tracks: [{ ...h, anchor: hitAnchor(s.skill, node), offset: 0, dmgAt: null }],
+    })
+  }
+  if (s.skill.damagePct) scheduleDamage(s.skill, step.at + (nodeProp(s.skill, node, 'delayedTime') || 0))
+}
+
+// ── 召喚物(真理之門 Gate of Light 等)───────────────────────────────────────
+// 出手點生成在施放位置(面向同角色):summoned 播完 → stand 循環 → 持續 summonSec 秒後 die
+// 攻擊:summoned 播完後第一次,之後每 summonInterval;範圍 = summon/attack1/info/range(以召喚物為原點)
+//   範圍內有目標 → 目標播 hit.0(依 pos 對齊)+ 傷害數字(attackCount 行)
+//   攻擊間隔:wz 無間隔欄位(無 attack1 動畫 / attackAfter);使用者確認目前版本為 4 秒(推測即 common x = 4),頁面可調
+//   同技能重放 → 取代舊的召喚物
+let summons = []
+const summonInterval = ref(4000)
+function spawnSummon(skill, [sd, ss, sdie, sh], x, y, facing, start) {
+  summons = summons.filter((s) => s.skill !== skill)
+  const life = (skill.hitbox?.summonSec || 30) * 1000
+  summons.push({
+    skill, x, y, facing, start, end: start + life,
+    nextAttack: start + (sd?.total || 0),
+    summoned: sd, stand: ss, die: sdie, hit: sh, lastRect: null, lastAttack: -Infinity,
+  })
+}
+function summonAttack(s, at) {
+  const hb = s.skill.hitbox
+  if (!hb?.summonLt || !hb?.summonRb) return
+  const rect = boxAt(hb.summonLt, hb.summonRb, s.x, s.y, s.facing)
+  s.lastRect = rect
+  s.lastAttack = at
+  if (!overlaps(rect, mobRect())) return
+  if (s.hit) {
+    casts.push({
+      skill: s.skill, start: at, facing: s.facing, cycle: s.hit.total, onlyNode: 'hit.0', hb: null, inRange: true, fx: true,
+      tracks: [{ ...s.hit, anchor: hitAnchor(s.skill, 'hit.0'), offset: 0, dmgAt: null }],
+    })
+  }
+  if (s.skill.damagePct) scheduleDamage(s.skill, at)
+}
+function updateSummons() {
+  for (const s of summons) {
+    if (s.kind === 'seq') {
+      while (s.idx < s.steps.length && gameNow >= s.steps[s.idx].at) sequenceAttack(s, s.steps[s.idx++])
+      continue
+    }
+    if (s.kind === 'place') {
+      while (s.done < s.count && gameNow >= s.first + s.done * s.interval) {
+        placementAttack(s, s.first + s.done * s.interval)
+        s.done++
+      }
+      continue
+    }
+    let guard = 0
+    while (gameNow >= s.nextAttack && s.nextAttack < s.end && guard++ < 20) {
+      summonAttack(s, s.nextAttack)
+      s.nextAttack += Math.max(100, summonInterval.value)
+    }
+  }
+  summons = summons.filter((s) => (s.kind === 'seq' ? gameNow < s.end : s.kind === 'place'
+    ? gameNow < s.end + (s.special?.total || 0)
+    : gameNow < s.end + (s.die?.total || 0)))
+}
+function drawPlacement(ctx, s) {
+  const mirror = s.facing === 'right'
+  // 共鳴器本體:attackDelay 後循環到結束
+  if (s.tile && gameNow >= s.first && gameNow < s.end) {
+    const f = frameOfLoop(s.tile.frames, gameNow - s.first)
+    if (f?.img) drawSprite(ctx, f.img, s.x, s.y, f.origin[0], f.origin[1], mirror)
+  }
+  // 結束淡出(special 各格自帶 a0 → a1)
+  if (s.special && gameNow >= s.end) {
+    const hit = frameAt(s.special, gameNow - s.end)
+    if (hit?.f?.img) {
+      const a0 = hit.f.a0 ?? 255
+      const a1 = hit.f.a1 ?? a0
+      ctx.globalAlpha = Math.max(0, Math.min(1, (a0 + (a1 - a0) * hit.p) / 255))
+      drawSprite(ctx, hit.f.img, s.x, s.y, hit.f.origin[0], hit.f.origin[1], mirror)
+      ctx.globalAlpha = 1
+    }
+  }
+  if (showHitbox.value && gameNow < s.end) {
+    const flash = Math.max(0, 1 - (gameNow - s.lastAttack) / 150)
+    ctx.save()
+    ctx.setLineDash([8, 6])
+    ctx.strokeStyle = `rgba(255,220,120,${0.25 + 0.6 * flash})`
+    for (const r of placementRects(s)) ctx.strokeRect(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1)
+    ctx.setLineDash([])
+    ctx.fillStyle = 'rgba(255,220,120,0.8)'
+    ctx.font = '12px sans-serif'
+    ctx.fillText(`${s.done}/${s.count}`, s.x - 12, s.y + 16)
+    ctx.restore()
+  }
+}
+function drawSummons(ctx) {
+  for (const s of summons) {
+    if (s.kind === 'place') { drawPlacement(ctx, s); continue }
+    if (s.kind === 'seq') {
+      if (showHitbox.value && s.skill.hitbox?.lt && gameNow < s.end) {
+        const r = boxAt(s.skill.hitbox.lt, s.skill.hitbox.rb, s.x, s.y, s.facing)
+        ctx.save()
+        ctx.setLineDash([8, 6])
+        ctx.strokeStyle = 'rgba(255,220,120,0.4)'
+        ctx.strokeRect(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1)
+        ctx.setLineDash([])
+        ctx.fillStyle = 'rgba(255,220,120,0.8)'
+        ctx.font = '12px sans-serif'
+        ctx.fillText(`${s.idx}/${s.steps.length}`, s.x - 12, s.y + 16)
+        ctx.restore()
+      }
+      continue
+    }
+    const tt = gameNow - s.start
+    if (tt < 0) continue
+    let f = null
+    if (s.summoned && tt < s.summoned.total) f = frameAt(s.summoned, tt)?.f
+    else if (gameNow < s.end && s.stand) f = frameOfLoop(s.stand.frames, tt - (s.summoned?.total || 0))
+    else if (s.die) f = frameAt(s.die, gameNow - s.end)?.f
+    if (f?.img) drawSprite(ctx, f.img, s.x, s.y, f.origin[0], f.origin[1], s.facing === 'right')
+    if (showHitbox.value && s.skill.hitbox?.summonLt && gameNow < s.end) {
+      const r = boxAt(s.skill.hitbox.summonLt, s.skill.hitbox.summonRb, s.x, s.y, s.facing)
+      const flash = Math.max(0, 1 - (gameNow - s.lastAttack) / 400)
+      ctx.save()
+      ctx.setLineDash([8, 6])
+      ctx.strokeStyle = `rgba(255,220,120,${0.25 + 0.6 * flash})`
+      ctx.strokeRect(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1)
+      ctx.setLineDash([])
+      ctx.fillStyle = 'rgba(255,220,120,0.8)'
+      ctx.font = '12px sans-serif'
+      ctx.fillText(`${Math.ceil((s.end - gameNow) / 1000)}s`, s.x - 10, s.y + 16)
+      ctx.restore()
+    }
+  }
 }
 
 // ── 繪製 ─────────────────────────────────────────────────────────────────
@@ -590,6 +1084,21 @@ function drawTracks(ctx, behind) {
     const elapsed = gameNow - c.start
     for (const tr of c.tracks) {
       if ((tr.z < 0) !== behind) continue
+      if (tr.orbit) {
+        // 環繞 → 發射:環繞期間依 repeatIdx 循環,發射後直線飛向目標
+        const o = tr.orbit
+        if (elapsed < (o.appearAt || 0) || elapsed > o.fireAt + o.fly) continue
+        const f = frameRepeat(tr, elapsed - (o.appearAt || 0), o.repeatIdx)
+        if (!f?.img) continue
+        let p
+        if (elapsed < o.fireAt) p = o.ringPos(o.a0, elapsed)
+        else {
+          const k = (elapsed - o.fireAt) / o.fly
+          p = { x: o.from.x + (o.to.x - o.from.x) * k, y: o.from.y + (o.to.y - o.from.y) * k }
+        }
+        ctx.drawImage(f.img, p.x - f.origin[0], p.y - f.origin[1])
+        continue
+      }
       const hit = frameAt(tr, elapsed - tr.offset)
       if (!hit?.f.img) continue
       const { f, p } = hit
@@ -603,7 +1112,9 @@ function drawTracks(ctx, behind) {
       }
       if (tr.travel) {
         // 小型飛行物:播放期間由角色飛向目標
-        const k = Math.min(1, (elapsed - tr.offset) / Math.max(1, tr.total))
+        const dur = tr.travel.dur ?? tr.total
+        if (elapsed - tr.offset > dur) { ctx.globalAlpha = 1; continue }
+        const k = Math.min(1, (elapsed - tr.offset) / Math.max(1, dur))
         const px = tr.travel.from.x + (tr.travel.to.x - tr.travel.from.x) * k
         const py = tr.travel.from.y + (tr.travel.to.y - tr.travel.from.y) * k
         drawSprite(ctx, f.img, px, py, f.origin[0], f.origin[1], tr.travel.to.x > tr.travel.from.x)
@@ -675,6 +1186,16 @@ function drawStage(ctx) {
     ctx.strokeRect(mr.x1, mr.y1, mr.x2 - mr.x1, mr.y2 - mr.y1)
   }
   if (showHitbox.value) drawHitboxes(ctx)
+  if (orbPassive.value) {
+    const left = orbCdUntil - gameNow
+    ctx.fillStyle = left > 0 ? 'rgba(255,170,85,0.85)' : 'rgba(120,230,140,0.85)'
+    ctx.font = '12px sans-serif'
+    const act = auras.find((a) => a.skill.skillId === ORB_ACTIVE_ID && gameNow < a.end)
+    if (act) {
+      ctx.fillStyle = 'rgba(190,150,255,0.9)'
+      ctx.fillText(`${t('fxTest.orbActive')} ${((act.end - gameNow) / 1000).toFixed(1)}s · ${act.triggers || 0}/${ORB_ACT.maxTriggers}`, 12, 20)
+    } else ctx.fillText(`${t('fxTest.orbPassive')} ${left > 0 ? (left / 1000).toFixed(1) + 's' : 'READY'}`, 12, 20)
+  }
   if (showGuide.value) {
     ctx.fillStyle = 'rgba(255,255,255,0.35)'
     ctx.font = '12px sans-serif'
@@ -691,7 +1212,15 @@ function drawHitboxes(ctx) {
   // 預覽:目前選取技能的範圍(跟著角色)
   const cur = activeSkill.value
   const busy = casts.some((c) => c.skill === cur && gameNow - c.start < c.cycle)
-  const pv = !busy && hitboxRect(cur, player.x, GROUND_Y + player.y, player.facing)
+  const curV = cur ? variantSkill(cur) : null
+  const pv = !busy && hitboxRect(curV, player.x, GROUND_Y + player.y, player.facing)
+  const pv2 = !busy && curV?.hitbox?.lt2 && boxAt(curV.hitbox.lt2, curV.hitbox.rb2, player.x, GROUND_Y + player.y, player.facing)
+  if (pv2) {
+    ctx.setLineDash([4, 4])
+    ctx.strokeStyle = overlaps(pv2, mobRect()) ? 'rgba(120,230,140,0.45)' : 'rgba(255,255,255,0.25)'
+    rectPath(ctx, pv2)
+    ctx.stroke()
+  }
   if (pv) {
     const hitNow = overlaps(pv, mobRect())
     ctx.setLineDash([4, 4])
@@ -741,7 +1270,7 @@ function drawHitboxes(ctx) {
 // ── 傷害數字(參考 meaegi:calculateDamageSkinLayout + basic 動畫)─────────────
 // 字型:Effect/DamageSkin.img/208(基本字型 + glUnit 單位 . K M B);NoX1 = 第一位大字、NoX0 = 其餘;爆擊用 NoCri + effect3 符號
 // 排版:下一字 x = x + origin.x + ceil((w − origin.x) × 0.4) + numberSpace;未 bottomFix 時上下交錯 −4 / −1px
-// 多段:每擊 attackCount 行、行間 50ms、行距 30px;距上次 > 400ms 或超過 30 行 → 從第 0 行重新疊
+// 多段:每次攻擊一組 attackCount 行、行間 50ms、行距 30px;每次攻擊獨立,都從頭頂第 0 行開始(不疊在前一次上方)
 // 動畫(basic):1000ms 內上飄 30px,alpha = (1 − r) / 0.6;數值為簡化隨機值(基礎 × 技能% × 浮動,爆擊 × (1 + 爆傷%))
 const DMG_SKIN = 208
 const DMG_DURATION = 1000
@@ -754,8 +1283,6 @@ const critRate = ref(100)
 const critDmg = ref(100)
 const dmgFont = { data: null, imgs: new Map() }
 let dmgPops = []                 // [{ at, line, layout, value, crit }]
-let dmgLineCursor = 0
-let dmgLastAt = -Infinity
 
 async function loadDamageFont() {
   try {
@@ -832,22 +1359,24 @@ function layoutDamage(value, crit) {
   return { items: out, w: maxX - minX, h: maxY - minY }
 }
 
-function scheduleDamage(skill, at) {
+function scheduleDamage(skill, at, opts = {}) {
+  onAttackHit(skill, at)
   if (!showDamage.value) return
-  const lines = Math.max(1, Math.min(15, skill.hitbox?.attackCount || 1))
-  if (at - dmgLastAt > 400 || dmgLineCursor + lines > 30) dmgLineCursor = 0
+  const lines = Math.max(1, Math.min(15, opts.lines ?? (skill.hitbox?.attackCount || 1)))
+  const lineDelay = opts.lineDelay ?? DMG_LINE_DELAY
+  const base = 0   // 每次攻擊獨立:都從頭頂第 0 行開始,不疊在前一次上面
+  dmgGroupCount++
   const lo = Math.max(0, Math.min(100, dmgVariance.value)) / 100
   for (let i = 0; i < lines; i++) {
     const crit = Math.random() * 100 < critRate.value
     let value = dmgBase.value * (skill.damagePct / 100) * (lo + (1 - lo) * Math.random())
     if (crit) value *= 1 + critDmg.value / 100
-    dmgPops.push({ at: at + i * DMG_LINE_DELAY, line: dmgLineCursor + i, value, crit, layout: layoutDamage(value, crit) })
+    dmgPops.push({ at: at + i * lineDelay, line: base + i, value, crit, layout: layoutDamage(value, crit) })
     const hitDur = curMob()?.actions?.hit1?.reduce((a, f) => a + f.delay, 0) || 0
-    mobHitUntil.at = Math.max(mobHitUntil.at, at + i * DMG_LINE_DELAY + hitDur)
+    mobHitUntil.at = Math.max(mobHitUntil.at, at + i * lineDelay + hitDur)
   }
-  dmgLineCursor += lines
-  dmgLastAt = at
 }
+
 
 function drawDamage(ctx) {
   dmgPops = dmgPops.filter((d) => gameNow - d.at <= DMG_DURATION)
@@ -893,11 +1422,15 @@ function tick(now) {
   gameNow += dt
   if (keys.shift) teleport()
   stepPlayer(dt / 1000)
+  updateSummons()
+  updateOrb()
+  updateAuras()
+  updateOrbActive()
   // 按住快捷鍵 → 動作結束後連發
   if (gameNow >= player.actUntil && !castPending && heldSlots.length) {
     const s = skillById(slots.value[heldSlots[heldSlots.length - 1]])
     if (s) cast(s)
-  } else if (loop.value && lastCast && !castPending && !heldSlots.length && gameNow >= lastCast.start + lastCast.cycle) {
+  } else if (loop.value && lastCast && !castPending && !heldSlots.length && gameNow >= lastCast.start + lastCast.cycle && !placedActive(lastCast.skill)) {
     cast(lastCast.skill, lastCast.onlyNode, true)
   }
   casts = casts.filter((c) => gameNow - c.start < c.cycle + 50)
@@ -906,8 +1439,11 @@ function tick(now) {
   const ctx = canvasRef.value?.getContext('2d')
   if (!ctx) return
   drawStage(ctx)
+  drawSummons(ctx)
+  drawAuras(ctx, true)
   drawTracks(ctx, true)
   drawPlayer(ctx)
+  drawAuras(ctx, false)
   drawTracks(ctx, false)
   drawDamage(ctx)
 }
@@ -957,6 +1493,17 @@ const cursorPct = computed(() => Math.min(100, (cursorMs.value / (timeline.value
 
 function skillLabel(s) {
   return s.name || String(s.skillId)
+}
+
+// dev 除錯用:於瀏覽器 console 檢查排程(正式 build 移除)
+let dmgGroupCount = 0
+if (import.meta.env.DEV) {
+  window.__fxDebug = {
+    stats: () => ({ groups: dmgGroupCount, pops: dmgPops.length, summons: summons.map((x) => ({ kind: x.kind, done: x.done, count: x.count })), gameNow, speed: speed.value }),
+    cast: (id) => cast(skillById(id), null, true),
+    reset: () => { dmgGroupCount = 0 },
+    setMirror: (v) => { mirrorState.value = v },
+  }
 }
 
 onMounted(() => {
@@ -1020,6 +1567,14 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
         <label><input v-model="loop" type="checkbox"> {{ t('fxTest.loop') }}</label>
         <label><input v-model="showGuide" type="checkbox"> {{ t('fxTest.guide') }}</label>
         <label><input v-model="delayHits" type="checkbox"> {{ t('fxTest.delayHits') }}</label>
+        <label>
+          {{ t('fxTest.mirror') }}
+          <select v-model="mirrorState" class="fx-select">
+            <option value="light">{{ t('fxTest.mirrorLight') }}</option>
+            <option value="dark">{{ t('fxTest.mirrorDark') }}</option>
+            <option value="equilibrium">{{ t('fxTest.mirrorEq') }}</option>
+          </select>
+        </label>
         <label v-if="mobList.length">
           {{ t('fxTest.target') }}
           <select v-model="mobId" class="fx-select">
@@ -1027,6 +1582,9 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
           </select>
         </label>
         <label><input v-model="showHitbox" type="checkbox"> {{ t('fxTest.hitbox') }}</label>
+        <label><input v-model="orbPassive" type="checkbox"> {{ t('fxTest.orbPassive') }}</label>
+        <label>{{ t('fxTest.orbBallSpeed') }} <input v-model.number="orbBallSpeed" type="number" min="10" step="50" class="fx-num"></label>
+        <label>{{ t('fxTest.orbActSpeed') }} <input v-model.number="orbActSpeed" type="number" min="10" step="50" class="fx-num">px/s</label>
         <span class="fx-scale">
           <label><input v-model="showDamage" type="checkbox"> {{ t('fxTest.damage') }}</label>
           <label>{{ t('fxTest.dmgBase') }} <input v-model.number="dmgBase" type="number" min="0" step="100000" class="fx-num fx-num--wide"></label>
@@ -1055,6 +1613,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             <option :value="2">2×</option>
           </select>
         </label>
+        <label>{{ t('fxTest.summonInterval') }} <input v-model.number="summonInterval" type="number" min="100" step="100" class="fx-num">ms</label>
         <span class="fx-scale">
           {{ t('fxTest.teleport') }}:
           <label>{{ t('fxTest.tpInterval') }} <input v-model.number="teleportBase" type="number" min="0" step="30" class="fx-num">ms</label>
@@ -1153,7 +1712,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .fx-select { background: #232838; color: #e8edf2; border: 1px solid #3d4554; border-radius: 4px; padding: 2px 6px; }
 .fx-stage-wrap { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
 .fx-stage {
-  width: 100%; max-width: 960px; aspect-ratio: 16 / 9;
+  width: 100%; max-width: 960px; aspect-ratio: 4 / 3;
   background: radial-gradient(ellipse at 50% 80%, #1d2233 0%, #0e1018 70%);
   border: 1px solid #2f3642; border-radius: 8px;
 }

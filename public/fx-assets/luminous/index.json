@@ -13,7 +13,8 @@
     "durationMs": 60
    }
   },
-  "actions": []
+  "actions": [],
+  "timeSec": 720
  },
  {
   "skillId": 27001005,
@@ -29,7 +30,8 @@
     }
    }
   },
-  "actions": []
+  "actions": [],
+  "timeSec": 5
  },
  {
   "skillId": 27001008,
@@ -310,7 +312,8 @@
    "mobCount": 10,
    "areaAttack": 1,
    "type": 1
-  }
+  },
+  "timeSec": 3
  },
  {
   "skillId": 27101202,
@@ -506,7 +509,8 @@
     200
    ],
    "type": 10
-  }
+  },
+  "timeSec": 180
  },
  {
   "skillId": 27111008,
@@ -835,7 +839,8 @@
     "durationMs": 810
    }
   },
-  "actions": []
+  "actions": [],
+  "timeSec": 30
  },
  {
   "skillId": 27120211,
@@ -905,7 +910,8 @@
     "totalMs": 270,
     "preHitMs": 0
    }
-  ]
+  ],
+  "timeSec": 180
  },
  {
   "skillId": 27121009,
@@ -943,7 +949,8 @@
     300
    ],
    "type": 10
-  }
+  },
+  "timeSec": 900
  },
  {
   "skillId": 27121010,
@@ -962,7 +969,8 @@
     }
    }
   },
-  "actions": []
+  "actions": [],
+  "timeSec": 1
  },
  {
   "skillId": 27121052,
@@ -1040,7 +1048,8 @@
    "areaAttack": 1,
    "type": 1
   },
-  "damagePct": 1000
+  "damagePct": 1000,
+  "timeSec": 10
  },
  {
   "skillId": 27121053,
@@ -1070,7 +1079,8 @@
     300
    ],
    "type": 10
-  }
+  },
+  "timeSec": 60
  },
  {
   "skillId": 27121054,
@@ -1105,7 +1115,8 @@
     "totalMs": 900,
     "preHitMs": 600
    }
-  ]
+  ],
+  "timeSec": 21000000
  },
  {
   "skillId": 27121100,
@@ -1212,7 +1223,8 @@
    "chainAttack": 1,
    "type": 1
   },
-  "damagePct": 440
+  "damagePct": 440,
+  "timeSec": 330
  },
  {
   "skillId": 27121201,
@@ -1576,9 +1588,19 @@
   "hitbox": {
    "mobCount": 12,
    "attackCount": 10,
+   "summonLt": [
+    -700,
+    -450
+   ],
+   "summonRb": [
+    700,
+    450
+   ],
+   "summonSec": 37,
    "type": 33
   },
-  "damagePct": 900
+  "damagePct": 900,
+  "timeSec": 37
  },
  {
   "skillId": 400021041,
@@ -1662,7 +1684,167 @@
    "areaAttack": 1,
    "type": 1
   },
-  "damagePct": 900
+  "damagePct": 900,
+  "place": {
+   "durationMs": 6000,
+   "intervalMs": 210,
+   "attackDelayMs": 990
+  },
+  "timeSec": 6
+ },
+ {
+  "skillId": 400021049,
+  "name": "",
+  "img": "40002.img",
+  "nodes": {
+   "hit.0": {
+    "frames": 8,
+    "durationMs": 730,
+    "props": {
+     "randomHitOrigin": 15
+    }
+   },
+   "tile": {
+    "frames": 8,
+    "durationMs": 720,
+    "props": {
+     "z": -1
+    }
+   },
+   "special": {
+    "frames": 5,
+    "durationMs": 450,
+    "props": {
+     "z": -1
+    }
+   }
+  },
+  "actions": [
+   {
+    "name": "5thPunishingResonater",
+    "frames": [
+     [
+      "swingO2",
+      1,
+      360
+     ],
+     [
+      "swingO2",
+      0,
+      420
+     ]
+    ],
+    "totalMs": 780,
+    "preHitMs": 0
+   }
+  ],
+  "attackDelay": {
+   "raw": "990",
+   "atMax": 990
+  },
+  "place": {
+   "durationMs": 6000,
+   "intervalMs": 180,
+   "attackDelayMs": 990
+  },
+  "damagePct": 640,
+  "hitbox": {
+   "lt": [
+    -180,
+    -530
+   ],
+   "rb": [
+    180,
+    290
+   ],
+   "mobCount": 10,
+   "attackCount": 5,
+   "areaAttack": 1,
+   "type": 1
+  },
+  "variantOf": 400021041,
+  "timeSec": 6
+ },
+ {
+  "skillId": 400021050,
+  "name": "",
+  "img": "40002.img",
+  "nodes": {
+   "hit.0": {
+    "frames": 8,
+    "durationMs": 720,
+    "props": {
+     "randomHitOrigin": 15
+    }
+   },
+   "tile": {
+    "frames": 8,
+    "durationMs": 720,
+    "props": {
+     "z": -1
+    }
+   },
+   "special": {
+    "frames": 5,
+    "durationMs": 450,
+    "props": {
+     "z": -1
+    }
+   }
+  },
+  "actions": [
+   {
+    "name": "5thPunishingResonater",
+    "frames": [
+     [
+      "swingO2",
+      1,
+      360
+     ],
+     [
+      "swingO2",
+      0,
+      420
+     ]
+    ],
+    "totalMs": 780,
+    "preHitMs": 0
+   }
+  ],
+  "attackDelay": {
+   "raw": "990",
+   "atMax": 990
+  },
+  "place": {
+   "durationMs": 6000,
+   "intervalMs": 180,
+   "attackDelayMs": 990
+  },
+  "damagePct": 850,
+  "hitbox": {
+   "lt": [
+    -390,
+    -290
+   ],
+   "rb": [
+    390,
+    50
+   ],
+   "lt2": [
+    -180,
+    -530
+   ],
+   "rb2": [
+    180,
+    290
+   ],
+   "mobCount": 10,
+   "attackCount": 6,
+   "areaAttack": 1,
+   "type": 1
+  },
+  "variantOf": 400021041,
+  "timeSec": 6
  },
  {
   "skillId": 400021060,
@@ -1704,7 +1886,8 @@
     "totalMs": 270,
     "preHitMs": 0
    }
-  ]
+  ],
+  "timeSec": 3
  },
  {
   "skillId": 400021071,
@@ -1889,9 +2072,39 @@
    ],
    "attackCount": 7,
    "range": 550,
+   "summonLt": [
+    -800,
+    -300
+   ],
+   "summonRb": [
+    800,
+    300
+   ],
+   "mobCount": 1,
+   "summonSec": 30,
    "type": 33
   },
-  "damagePct": 900
+  "damagePct": 900,
+  "sequence": {
+   "delays": [
+    0,
+    300,
+    300,
+    270,
+    240,
+    180,
+    150,
+    120,
+    90,
+    90,
+    60,
+    60,
+    360
+   ],
+   "cycleDelay": 0,
+   "notRandomHit": 1
+  },
+  "timeSec": 30
  },
  {
   "skillId": 400021105,
@@ -1986,6 +2199,266 @@
    "mobCount": 7,
    "range": 150,
    "type": 50
-  }
+  },
+  "timeSec": 45
+ },
+ {
+  "skillId": 400021107,
+  "name": "",
+  "img": "40002.img",
+  "nodes": {
+   "effect": {
+    "frames": 11,
+    "durationMs": 660
+   },
+   "effect2": {
+    "frames": 11,
+    "durationMs": 990
+   },
+   "special": {
+    "frames": 13,
+    "durationMs": 1380,
+    "props": {
+     "z": -1
+    }
+   },
+   "hit.0": {
+    "frames": 8,
+    "durationMs": 480,
+    "props": {
+     "randomHitOrigin": 20,
+     "delayedTime": 660,
+     "useZ": 1,
+     "z": 1
+    }
+   }
+  },
+  "actions": [],
+  "damagePct": 750,
+  "hitbox": {
+   "lt": [
+    -600,
+    -425
+   ],
+   "rb": [
+    250,
+    50
+   ],
+   "lt2": [
+    -175,
+    -230
+   ],
+   "rb2": [
+    175,
+    1
+   ],
+   "mobCount": 3,
+   "attackCount": 4,
+   "areaAttack": 1,
+   "type": 1
+  },
+  "variantOf": 400021105
+ },
+ {
+  "skillId": 400021108,
+  "name": "",
+  "img": "40002.img",
+  "nodes": {
+   "effect": {
+    "frames": 11,
+    "durationMs": 660
+   },
+   "effect2": {
+    "frames": 11,
+    "durationMs": 990
+   },
+   "ball": {
+    "frames": 6,
+    "durationMs": 360
+   },
+   "hit.0": {
+    "frames": 8,
+    "durationMs": 480,
+    "props": {
+     "randomHitOrigin": 20,
+     "useZ": 1,
+     "z": 1
+    }
+   }
+  },
+  "actions": [],
+  "damagePct": 750,
+  "hitbox": {
+   "lt": [
+    -600,
+    -425
+   ],
+   "rb": [
+    600,
+    325
+   ],
+   "mobCount": 7,
+   "attackCount": 4,
+   "type": 2
+  },
+  "variantOf": 400021105
+ },
+ {
+  "skillId": 400021109,
+  "name": "",
+  "img": "40002.img",
+  "nodes": {
+   "special": {
+    "frames": 18,
+    "durationMs": 1680
+   },
+   "effect": {
+    "frames": 8,
+    "durationMs": 720,
+    "props": {
+     "fixOrigin": 1,
+     "fix": 1
+    }
+   },
+   "ball.0": {
+    "frames": 24,
+    "durationMs": 1440,
+    "props": {
+     "repeatIdx": 16,
+     "repeat": 1
+    }
+   },
+   "ball.1": {
+    "frames": 16,
+    "durationMs": 960
+   },
+   "ball2.0": {
+    "frames": 23,
+    "durationMs": 1380,
+    "props": {
+     "repeatIdx": 15,
+     "repeat": 1
+    }
+   },
+   "ball2.1": {
+    "frames": 16,
+    "durationMs": 960
+   },
+   "special3": {
+    "frames": 9,
+    "durationMs": 540,
+    "props": {
+     "randomHitOrigin": 15
+    }
+   },
+   "special2": {
+    "frames": 1,
+    "durationMs": 100
+   },
+   "hit.0": {
+    "frames": 1,
+    "durationMs": 100
+   }
+  },
+  "actions": [],
+  "damagePct": 1200,
+  "hitbox": {
+   "lt": [
+    -500,
+    -300
+   ],
+   "rb": [
+    15,
+    20
+   ],
+   "lt2": [
+    -50,
+    -50
+   ],
+   "rb2": [
+    50,
+    50
+   ],
+   "mobCount": 1,
+   "attackCount": 10,
+   "areaAttack": 1,
+   "type": 1
+  },
+  "variantOf": 400021105
+ },
+ {
+  "skillId": 400021110,
+  "name": "",
+  "img": "40002.img",
+  "nodes": {
+   "special": {
+    "frames": 18,
+    "durationMs": 1680
+   },
+   "effect": {
+    "frames": 8,
+    "durationMs": 720,
+    "props": {
+     "fixOrigin": 1,
+     "fix": 1
+    }
+   },
+   "ball.0": {
+    "frames": 23,
+    "durationMs": 1380,
+    "props": {
+     "repeatIdx": 15,
+     "repeat": 1,
+     "z": -1
+    }
+   },
+   "ball.1": {
+    "frames": 8,
+    "durationMs": 480,
+    "props": {
+     "z": -1
+    }
+   },
+   "special3": {
+    "frames": 9,
+    "durationMs": 540,
+    "props": {
+     "randomHitOrigin": 15
+    }
+   },
+   "special2": {
+    "frames": 1,
+    "durationMs": 100
+   },
+   "hit.0": {
+    "frames": 1,
+    "durationMs": 100
+   }
+  },
+  "actions": [],
+  "damagePct": 1300,
+  "hitbox": {
+   "lt": [
+    -500,
+    -300
+   ],
+   "rb": [
+    15,
+    20
+   ],
+   "lt2": [
+    -50,
+    -50
+   ],
+   "rb2": [
+    50,
+    50
+   ],
+   "mobCount": 1,
+   "attackCount": 10,
+   "areaAttack": 1,
+   "type": 1
+  },
+  "variantOf": 400021105
  }
 ]
