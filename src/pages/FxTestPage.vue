@@ -797,6 +797,7 @@ function updateAuras() {
 
 // ── 主動寶珠攻擊(Liberation Orb 主動期間)──────────────────────────────────────
 // 主動 buff 期間任一攻擊命中 → 觸發寶珠(間隔 ≥ 900ms:105 common w = 900 / t = 0.9;最多 20 次:v2 = 20)
+//   20 次用完 → 主動提前結束(光環結束動畫、被動追擊恢復);未用完則 45 秒到期結束
 //   型態:平衡 400021110(ball.0 紫)/ 失衡 400021109(光 ball.0 藍、暗 ball2.0 粉)
 //   角色身上:effect(光環寶珠發射閃光)+ special(大魔法陣,角色後方)
 //   10 顆寶珠(s)環繞魔法陣:中心 = pointInfo p1(79, −80,角色背後上方)、半徑 失衡 170 / 平衡 190(wz q2 120 / 135 偏內,依使用者調整)、
@@ -806,7 +807,7 @@ function updateAuras() {
 //   傷害% 取型態技能 damagePct(平衡 1300 / 失衡 1200;魔力加成未計)
 const ORB_ACT = {
   balance: 400021110, imbalance: 400021109, icdMs: 900, maxTriggers: 20, balls: 10, launch: [79, -80],
-  stagger: 60, speed: 450, hover: 600, spinDegPer100ms: 0,   // 使用者確認寶珠不旋轉(w2 = 30 用途未知)
+  stagger: 60, speed: 450, hover: 600, spinDegPer100ms: 0, circleFadeIdx: 14,   // 使用者確認寶珠不旋轉(w2 = 30 用途未知)
   ring: { 400021109: { r: 170, dir: -1 }, 400021110: { r: 190, dir: 1 } },   // 半徑:wz q2 為 120 / 135,使用者確認要再外面 → 各 +50 / +55
 }
 const ORB_SKILL_IDS = new Set([400021105, 400021107, 400021108, 400021109, 400021110])
@@ -825,6 +826,8 @@ function onAttackHit(skill, at) {
   a.triggers++
   a.lastTrigger = at
   orbActPending.push(at)
+  // 20 次用完 → 主動結束(光環播結束動畫),回到被動狀態(使用者確認)
+  if (a.triggers >= ORB_ACT.maxTriggers) a.end = Math.min(a.end, at)
 }
 function fireOrbActive(at) {
   const st = mirrorState.value
@@ -839,7 +842,11 @@ function fireOrbActive(at) {
   const back = player.facing === 'right' ? -1 : 1      // 素材面向左:+x = 角色背後
   const tracks = []
   if (N('effect')) tracks.push({ ...N('effect'), anchor: { x: cx, y: cy }, offset: 0, dmgAt: null })
-  if (N('special')) tracks.push({ ...N('special'), anchor: { x: cx, y: cy }, offset: 0, dmgAt: null, z: -1 })
+  // 大魔法陣:播到寶珠發射(hover)就接上自帶的消失段(第 14 格起:白光 → 淡出),不再停留(使用者確認)
+  if (N('special')) {
+    const sp = cutToTail(N('special'), ORB_ACT.hover, ORB_ACT.circleFadeIdx)
+    tracks.push({ ...sp, anchor: { x: cx, y: cy }, offset: 0, dmgAt: null, z: -1 })
+  }
   const to0 = mobCenter()
   const rnd = (r) => (Math.random() * 2 - 1) * r
   const ring = ORB_ACT.ring[id]
@@ -867,6 +874,21 @@ function fireOrbActive(at) {
   orbFx(sk, at, tracks)
   for (const t0 of arrivals) scheduleDamage(sk, at + t0, { lines: 1 })
 }
+// 動畫播到 cutMs 為止,之後接 tailIdx 起的格(例:魔法陣停留段截斷,直接進消失段)
+function cutToTail(track, cutMs, tailIdx) {
+  const head = []
+  let tt = 0
+  for (let i = 0; i < Math.min(tailIdx, track.frames.length); i++) {
+    const f = track.frames[i]
+    if (tt >= cutMs) break
+    const d = Math.min(f.delay, cutMs - tt)
+    head.push({ ...f, delay: d })
+    tt += d
+  }
+  const frames = [...head, ...track.frames.slice(tailIdx)]
+  return { ...track, frames, total: frames.reduce((a, f) => a + f.delay, 0) }
+}
+
 function updateOrbActive() {
   const due = orbActPending.filter((p) => gameNow >= p)
   orbActPending = orbActPending.filter((p) => gameNow < p)
