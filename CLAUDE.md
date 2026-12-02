@@ -258,7 +258,7 @@ ceil(base × %)  百分比 = [4%, 8%, 12%, 17.6%, 24.2%, 31.944%, 40.9948%]
 base = (4 × 主屬 + 副屬) × ATT/100 × 武器常數
 fm   = Π(1 + 終傷來源% / 100)       ← 各來源相乘
 basic = base × (1 + Damage%/100) × fm
-boss  = base × (1 + (Damage% + Boss Dmg%)/100) × fm
+boss  = base × (1 + (Damage% + Boss Dmg% + 對異常狀態怪物傷害%)/100) × fm   ← 內潛 abnormalMobDmg 等同 B 傷(不進 CP Zone 5)
 ```
 
 ### CP 公式(6 個乘區)
@@ -406,8 +406,8 @@ skills/_shared/
 - **超技能強化配點 → CP**:`useCpDamage` / `CpCalculatorPage` 的 buff ctx 與被動 skillCtx 都帶 `hasHyper(id)`(已點且等級達標);職業被動 / buff 在 `contribute` 內自行判斷
 - 被動技能只收錄影響 CP 的屬性(排除:熟練度、狀態抗性、屬性抗性、damage taken、攻速、HP/MP)
 - 技能提升其他技能傷害的被動(如 Raging Serpent Assault +100%)暫不收錄,待戰鬥模擬時加入
-- 已建立:archmage-fp / archmage-il(僅 CP 被動 / buff,未列入戰鬥模擬)/ hero(僅 CP 被動 / buff;Combo Attack 以鬥氣全滿計,顆數 5+floor(lv/6)、每顆終傷 5+ceil(lv/6)% 由 Advanced Combo 等級決定並吃 CO;hyper 9 強化進配點面板,Reinforce / Boss Rush / AFA Ferocity 經 `ctx.hasHyper(id)` 影響 CP;Epic Adventure / Cry Valhalla 為臨時增益;5 轉未收)/ bishop / shadower / buccaneer / night-walker(含完整 hyper 9 項) / dark-knight / wind-archer / luminous
-- 技能資料庫(scripts/skill-db):archmage-fp / hero(角色 CHARd0jnkpfpq2cs73arc9q0,圖示於 `public/skills/hero/`)/ arch-mage-i-l(冰雷,角色 CHARd0iv7o4aep1s73dr1hfg,圖示 72 張於 `public/skills/archmage-il/`)/ bishop / shadower / buccaneer / night-walker / hoyoung / dark-knight / wind-archer / luminous
+- 已建立:archmage-fp / archmage-il(僅 CP 被動 / buff,未列入戰鬥模擬)/ night-lord(僅 CP 被動 / buff;4 轉 Claw Expert / Dark Harmony / Frailty Curse 被動吃 CO,公式已與 wz 412.img common 比對一致;Epic Adventure 為臨時增益、Bleed Dart 為一般 buff(wz 一般模式無冷卻、可自動 Buff);圖示 76 張於 `public/skills/nightlord/`)/ hero(僅 CP 被動 / buff;Combo Attack 以鬥氣全滿計,顆數 5+floor(lv/6)、每顆終傷 5+ceil(lv/6)% 由 Advanced Combo 等級決定並吃 CO;hyper 9 強化進配點面板,Reinforce / Boss Rush / AFA Ferocity 經 `ctx.hasHyper(id)` 影響 CP;Epic Adventure / Cry Valhalla 為臨時增益;5 轉未收)/ bishop / shadower / buccaneer / night-walker(含完整 hyper 9 項) / dark-knight / wind-archer / luminous
+- 技能資料庫(scripts/skill-db):archmage-fp / night-lord(角色 CHARd0irrriikg4s73efq9v0)/ hero(角色 CHARd0jnkpfpq2cs73arc9q0,圖示於 `public/skills/hero/`)/ arch-mage-i-l(冰雷,角色 CHARd0iv7o4aep1s73dr1hfg,圖示 72 張於 `public/skills/archmage-il/`)/ bishop / shadower / buccaneer / night-walker / hoyoung / dark-knight / wind-archer / luminous
 
 ## MSU Open API 工具 (`scripts/`)
 

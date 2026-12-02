@@ -5907,6 +5907,25 @@
         "dex": 10
       },
       "imageUrl": "/msucp/images/items/1352202.png"
+    },
+    {
+      "id": "sec_death_sender_charm",
+      "apiItemId": 1352292,
+      "name": "Death Sender Charm",
+      "nameEn": "Death Sender Charm",
+      "type": "secondary",
+      "subType": "charm",
+      "level": 100,
+      "classes": [
+        "thief"
+      ],
+      "maxStars": 0,
+      "stats": {
+        "atk": 3,
+        "dex": 10,
+        "luk": 10
+      },
+      "imageUrl": "/msucp/images/items/1352292.png"
     }
   ]
 }

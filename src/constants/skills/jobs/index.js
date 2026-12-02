@@ -9,6 +9,7 @@ export * from './dark-knight/index.js'
 export * from './hero/index.js'
 export * from './luminous/index.js'
 export * from './night-walker/index.js'
+export * from './night-lord/index.js'
 export * from './shadower/index.js'
 export * from './bowmaster/index.js'
 export * from './wind-archer/index.js'
@@ -126,6 +127,17 @@ import {
 } from './archmage-il/index.js'
 
 import {
+  NIGHT_LORD_SKILLS,
+  NIGHT_LORD_SIM_SKILLS,
+  NIGHT_LORD_PASSIVE_SKILLS,
+  NIGHT_LORD_BUFFS,
+  NIGHT_LORD_BATTLE_BUFFS,
+  NIGHT_LORD_VMATRIX_SKILLS,
+  NIGHT_LORD_HYPER_SKILLS_ALL,
+  NIGHT_LORD_LINK_SKILLS,
+} from './night-lord/index.js'
+
+import {
   SHADOWER_SKILLS,
   SHADOWER_SIM_SKILLS,
   SHADOWER_PASSIVE_SKILLS,
@@ -212,6 +224,18 @@ export const JOB_SKILL_REGISTRY = [
     vmatrix: SHADOWER_VMATRIX_SKILLS,
     hyper: SHADOWER_HYPER_SKILLS_ALL,
     link: SHADOWER_LINK_SKILLS,
+  },
+  {
+    jobKey: 'nightlord',
+    branchKey: 'thief',
+    all: NIGHT_LORD_SKILLS,
+    sim: NIGHT_LORD_SIM_SKILLS,
+    passive: NIGHT_LORD_PASSIVE_SKILLS,
+    buffs: NIGHT_LORD_BUFFS,
+    battleBuffs: NIGHT_LORD_BATTLE_BUFFS,
+    vmatrix: NIGHT_LORD_VMATRIX_SKILLS,
+    hyper: NIGHT_LORD_HYPER_SKILLS_ALL,
+    link: NIGHT_LORD_LINK_SKILLS,
   },
   {
     jobKey: 'buccaneer',
