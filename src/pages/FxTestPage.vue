@@ -1,6 +1,6 @@
 <script setup>
 // 技能動畫測試頁(不在選單,只能打網址 /fx-test 進入)— 素材由 ../msu-wz/tools/export_skill.py / export_avatar.py 匯出到 ../msu-wz/web/,
-//   再複製到 public/fx-assets/:rsync -a --exclude summary.json ../msu-wz/web/luminous ../msu-wz/web/avatar ../msu-wz/web/damage ../msu-wz/web/mob public/fx-assets/
+//   再複製到 public/fx-assets/:rsync -a --exclude summary.json ../msu-wz/web/luminous ../msu-wz/web/avatar ../msu-wz/web/damage ../msu-wz/web/mob ../msu-wz/web/larkness public/fx-assets/
 //   <job>/index.json                 技能清單 [{ skillId, name, img, nodes: { <node>: { frames, durationMs, props } }, actions }]
 //   <job>/<skillId>/<node>/meta.json 逐格 { file, w, h, origin, delay, z, a0?, a1? }
 //   avatar/index.json                角色(export_avatar.py 預先合成)  { poses: { <姿勢>: [{ delay, file, origin }] } };缺少 → 佔位人形
@@ -21,7 +21,7 @@
 // hitbox:技能 common 的 lt / rb(相對腳底、面向左;面向右時水平翻轉),與假怪物框有重疊才命中(不播 hit 特效 = MISS)
 //   info.chainAttack(Reflection「光箭命中後分裂濺射」):判定 = 前方 range;lt / rb = 以命中目標為中心的濺射範圍(藍虛線)
 //   只有 range 的技能 → 前方 range × 100 的近似框(虛線);都沒有 → 不判定(一律命中)
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -230,6 +230,7 @@ async function loadJob() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     skills.value = await res.json()
     preloadOrb()
+    preloadLmOrb()
   } catch (e) {
     loadError.value = String(e.message || e)
   }
@@ -641,10 +642,87 @@ function placementAttack(s, at) {
   if (s.skill.damagePct) scheduleDamage(s.skill, at)
 }
 
+// ── 夜光身後的狀態寶珠(Effect/BasicEff.img/LMchange,0 轉起常駐)──────────────────────────
+// normal / light / dark / mix(平衡)循環;切換光暗狀態時疊一次 changeEffect;跟著角色(背後上方,origin −25,75)
+const LM_ORB_NODES = ['normal', 'light', 'dark', 'mix', 'changeEffect']
+const lmOrb = {}
+let lmChangeAt = -Infinity
+async function preloadLmOrb() {
+  for (const n of LM_ORB_NODES) {
+    try { lmOrb[n] = await loadNode('LMchange', n) } catch { /* 無素材 */ }
+  }
+}
+watch(mirrorState, () => { lmChangeAt = gameNow })
+function drawLmOrb(ctx) {
+  const key = { light: 'light', dark: 'dark', equilibrium: 'mix' }[mirrorState.value] || 'normal'
+  const tr = lmOrb[key]
+  const mirror = player.facing === 'right'
+  const x = player.x
+  const y = GROUND_Y + player.y
+  const f = tr && frameOfLoop(tr.frames, gameNow)
+  if (f?.img) drawSprite(ctx, f.img, x, y, f.origin[0], f.origin[1], mirror)
+  const ch = lmOrb.changeEffect
+  const cf = ch && frameAt(ch, gameNow - lmChangeAt)?.f
+  if (cf?.img) drawSprite(ctx, cf.img, x, y, cf.origin[0], cf.origin[1], mirror)
+}
+
+// ── 光暗量表 Larkness(UI/UIWindow2.img/larkness 舊版 — MSU 使用;New_UI 翅膀版為 GMS 改版,MSU 未用)──────
+// 畫面右上角,由後到前:frame 底框 → bg/<light|dark|mix> 背景光(normal 用 bgNormal)→ 狀態球 light / dark / equilibrium
+//   → cover 圓環 → twinkle/<light|dark|mixleft> 外圈法陣;皆循環播放
+// 切換光暗狀態:alram/<狀態> 提醒一次 + 全螢幕 LMscreenEffect/<狀態>/1024(縮放到畫布)+ 文字 msg / msgEquilibrium
+const showLarkness = ref(true)
+const lk = {}                                     // 路徑 → { frames(含 img), total }
+let lkScreenAt = -Infinity
+let lkScreenState = 'light'
+async function loadLarkness() {
+  try {
+    const res = await fetch(`${BASE}/larkness/index.json`)
+    if (!res.ok) return
+    const idx = await res.json()
+    await Promise.all(Object.keys(idx).map(async (path) => {
+      const dir = `${BASE}/larkness/${path}`
+      const meta = await (await fetch(`${dir}/meta.json`)).json()
+      const frames = await Promise.all(meta.frames.map(async (f) => ({ ...f, img: await loadImage(`${dir}/${f.file}`) })))
+      lk[path] = { frames, total: frames.reduce((a, f) => a + f.delay, 0) }
+    }))
+  } catch { /* 無素材 */ }
+}
+watch(mirrorState, (st) => { lkScreenAt = gameNow; lkScreenState = st })
+function lkDraw(ctx, path, x, y, tt, loop = false) {
+  const tr = lk[path]
+  if (!tr) return false
+  const f = loop ? frameOfLoop(tr.frames, tt) : frameAt(tr, tt)?.f
+  if (!f?.img) return false
+  ctx.drawImage(f.img, x - f.origin[0], y - f.origin[1])
+  return true
+}
+function drawLarkness(ctx) {
+  if (!showLarkness.value || !lk.frame) return
+  // 全螢幕切換特效(在量表下面)
+  const scr = lk[`LMscreenEffect/${lkScreenState}/1024`]
+  const st = gameNow - lkScreenAt
+  if (scr && st >= 0 && st < scr.total) {
+    const f = frameAt(scr, st)?.f
+    if (f?.img) ctx.drawImage(f.img, 0, 0, STAGE_W, STAGE_H)
+    lkDraw(ctx, lkScreenState === 'equilibrium' ? 'LMscreenEffect/msgEquilibrium' : 'LMscreenEffect/msg', STAGE_W / 2, 70, st)
+  }
+  const key = { light: 'light', dark: 'dark', equilibrium: 'mix' }[mirrorState.value]
+  const x = STAGE_W - 130
+  const y = 24
+  lkDraw(ctx, 'frame', x, y, 0)
+  if (key) lkDraw(ctx, `bg/${key}`, x, y, gameNow, true)
+  else lkDraw(ctx, 'bgNormal', x, y, 0)
+  if (key) lkDraw(ctx, key === 'mix' ? 'equilibrium' : key, x, y, gameNow, true)
+  lkDraw(ctx, 'cover', x, y, 0)
+  if (key) lkDraw(ctx, `twinkle/${key === 'mix' ? 'mixleft' : key}`, x, y, gameNow, true)
+  if (key && st >= 0 && st < (lk[`alram/${key}`]?.total || 0)) lkDraw(ctx, `alram/${key}`, x, y, st)
+}
+
 // ── 解放寶珠 被動追擊(Liberation Orb 400021105)────────────────────────────────
 // 光技能(wz 105 skillList2)/ 暗技能(skillList3)命中 → 依狀態觸發:光狀態 + 光技能 → 光追擊、暗狀態 + 暗技能 → 暗追擊、
 //   平衡 + 任一光 / 暗技能 → 兩種同時;不符合(例:光狀態放暗技能)不觸發也不進冷卻;共用冷卻 6 秒(105 common x = 6)
-//   光 400021107:出現在被命中的怪物身上(使用者確認)— effect(平衡時改 effect2 雙色)+ special 光十字爆發 + hit,
+//   光 400021107:effect(平衡時改 effect2 雙色)= 夜光身後寶珠的發動閃光 → 角色身上;
+//     special 光十字爆發 + hit → 被命中的怪物身上(使用者確認),
 //     傷害於 delayedTime 660ms 後(750% × 4)
 //   暗 400021108:角色身上 effect;ball 光彈於 240ms(common x,推測為發射延遲)從角色前上方(pointInfo p1)射向目標,
 //     抵達時播 hit + 傷害(750% × 4)。速度 wz 無明確欄位:預設把 common v = 1000 當 bulletSpeed,
@@ -706,14 +784,16 @@ function fireOrb(id, at) {
     // 素材以角色腳底為基準設計(origin 在圖片下方)→ 對齊怪物腳底
     const mr = mobRect()
     const onMob = (tr, extra = {}) => tr && ({ ...tr, anchor: { x: (mr.x1 + mr.x2) / 2, y: mr.y2 }, offset: 0, dmgAt: null, ...extra })
-    const tracks = [onMob(N(`${ORB.lightId}/${eq ? 'effect2' : 'effect'}`)), onMob(N(`${ORB.lightId}/special`), { z: -1 })]
+    // effect / effect2 = 夜光身後狀態寶珠(BasicEff LMchange)發動的閃光:中心與寶珠重疊(±3px)→ 跟著角色(follow);
+    //   光十字 special + hit 在怪物身上
+    const tracks = [at0(N(`${ORB.lightId}/${eq ? 'effect2' : 'effect'}`), { follow: true }), onMob(N(`${ORB.lightId}/special`), { z: -1 })]
     const delay = nodeProp(ls, 'hit.0', 'delayedTime') || 0
     if (N(`${ORB.lightId}/hit.0`)) tracks.push({ ...N(`${ORB.lightId}/hit.0`), anchor: hitAnchor(ls, 'hit.0'), offset: delay, dmgAt: null, z: 1 })
     orbFx(ls, at, tracks.filter(Boolean))
     scheduleDamage(ls, at + delay)
   }
   if (doDark && ds) {
-    const tracks = eq ? [] : [at0(N(`${ORB.darkId}/effect`))]
+    const tracks = eq ? [] : [at0(N(`${ORB.darkId}/effect`), { follow: true })]
     const hb = ds.hitbox
     const hit = hb.lt && overlaps(boxAt(hb.lt, hb.rb, cx, cy, player.facing), mob)
     const ball = N(`${ORB.darkId}/ball`)
@@ -1464,10 +1544,12 @@ function tick(now) {
   drawSummons(ctx)
   drawAuras(ctx, true)
   drawTracks(ctx, true)
+  drawLmOrb(ctx)
   drawPlayer(ctx)
   drawAuras(ctx, false)
   drawTracks(ctx, false)
   drawDamage(ctx)
+  drawLarkness(ctx)
 }
 
 // ── 鍵盤(只在畫面取得焦點時)──────────────────────────────────────────
@@ -1533,6 +1615,7 @@ onMounted(() => {
   loadBody()
   loadDamageFont()
   loadMobs()
+  loadLarkness()
   raf = requestAnimationFrame(tick)
 })
 onBeforeUnmount(() => cancelAnimationFrame(raf))
@@ -1635,6 +1718,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             <option :value="2">2×</option>
           </select>
         </label>
+        <label><input v-model="showLarkness" type="checkbox"> {{ t('fxTest.larkness') }}</label>
         <label>{{ t('fxTest.summonInterval') }} <input v-model.number="summonInterval" type="number" min="100" step="100" class="fx-num">ms</label>
         <span class="fx-scale">
           {{ t('fxTest.teleport') }}:

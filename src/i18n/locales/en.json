@@ -1687,6 +1687,7 @@
     "orbActive": "Orb active",
     "orbBallSpeed": "Dark bolt speed",
     "orbActSpeed": "Active orb speed",
+    "larkness": "Larkness gauge",
     "mob": {"9834020": "Training statue (S)", "9834024": "Training statue (M)", "9834028": "Training statue (L)"},
     "tpDist": "horizontal",
     "tpUp": "vertical",
