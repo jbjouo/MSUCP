@@ -790,7 +790,8 @@ export function useCpDamage() {
     const fm = finalDmgFm
     const basic = mul(applyPct(base, dmgPct), fm)
     const normal = mul(applyPct(base, add(dmgPct, normalMobDmg)), fm)
-    const boss = mul(applyPct(base, add(dmgPct, bossDmg)), fm)
+    // 內潛「對異常狀態怪物傷害」等同 Boss 傷害,併入 Boss 區(與戰鬥模擬 useBattleSim 一致;不進 CP Zone 5)
+    const boss = mul(applyPct(base, add(dmgPct, bossDmg, abnormalMobDmg)), fm)
     const critDmg = statTotal('critDmg')
     const bossMax = mul(boss, clean(1.5 + critDmg / 100))
     const bossMin = mul(boss, clean(1.2 + critDmg / 100), mastery / 100)

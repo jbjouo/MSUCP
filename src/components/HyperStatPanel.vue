@@ -84,7 +84,8 @@ const currentBossAvg = computed(() => {
   const sVal = statTotal(secondary)
   const attVal = statTotal(meta.usesMatk ? 'matk' : 'atk')
   const dmgPct = statTotal('dmgPct')
-  const bossDmg = statTotal('bossDmg')
+  // 內潛「對異常狀態怪物傷害」等同 Boss 傷害,併入 Boss 區
+  const bossDmg = statTotal('bossDmg') + statTotal('abnormalMobDmg')
   const critDmg = statTotal('critDmg')
   const finalDmg = statTotal('finalDmg')
 

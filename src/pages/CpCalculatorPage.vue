@@ -86,7 +86,8 @@ const simAttStats = computed(() => {
   const attKey = meta.usesMatk ? 'matk' : 'atk'
   const attVal = statTotal(attKey) + (avg[attKey] || 0)
   const dmgPct = statTotal('dmgPct') + (avg.dmgPct || 0)
-  const bossDmg = statTotal('bossDmg') + (avg.bossDmg || 0)
+  // 內潛「對異常狀態怪物傷害」等同 Boss 傷害,併入 Boss 區
+  const bossDmg = statTotal('bossDmg') + (avg.bossDmg || 0) + statTotal('abnormalMobDmg')
   // 終傷:各來源相乘
   let fmRecord = finalDmgMultAll().fm
   if (avg.finalDmgPct) fmRecord *= (1 + avg.finalDmgPct / 100)
@@ -1170,6 +1171,8 @@ const attStatsInfo = computed(() => {
   const dmgPct = statTotal('dmgPct')
   const bossDmg = statTotal('bossDmg')
   const normalMobDmg = statTotal('normalMobDmg')
+  // 內潛「對異常狀態怪物傷害」等同 Boss 傷害,併入 Boss 區(與戰鬥模擬一致;不進 CP Zone 5)
+  const abnormalMobDmg = statTotal('abnormalMobDmg')
   // 終傷:多來源相乘 (1+a)×(1+b)
   const finalDmgMult = finalDmgMultAll()
   const finalDmg = finalDmgMult.pct
@@ -1185,13 +1188,13 @@ const attStatsInfo = computed(() => {
   //   fm     = Π(1 + 終傷來源% / 100)        ← 各來源相乘
   //   basic  = base × (1 + Damage% / 100)                                × fm
   //   normal = base × (1 + (Damage% + Normal Mob Damage%) / 100)         × fm
-  //   boss   = base × (1 + (Damage% + Boss Damage%) / 100)               × fm
+  //   boss   = base × (1 + (Damage% + Boss Damage% + 對異常狀態怪物傷害%) / 100) × fm
   const statFactor = primaryVal * 4 + secondaryVal
   const base = statFactor * (attVal / 100) * meta.weaponConst
   const fm = finalDmgMult.fm
   const basic = base * (1 + dmgPct / 100) * fm
   const normal = base * (1 + (dmgPct + normalMobDmg) / 100) * fm
-  const boss = base * (1 + (dmgPct + bossDmg) / 100) * fm
+  const boss = base * (1 + (dmgPct + bossDmg + abnormalMobDmg) / 100) * fm
 
   // 實際傷害 (boss) — 套用爆擊傷害區間 + 熟練度 (僅 min)
   //   crit_max = (1.50 + 爆擊傷害% / 100)
