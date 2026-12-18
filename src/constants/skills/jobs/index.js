@@ -5,6 +5,7 @@ export * from './archmage-fp/index.js'
 export * from './archmage-il/index.js'
 export * from './bishop/index.js'
 export * from './buccaneer/index.js'
+export * from './corsair/index.js'
 export * from './dark-knight/index.js'
 export * from './hero/index.js'
 export * from './luminous/index.js'
@@ -60,6 +61,17 @@ import {
   BUCCANEER_HYPER_SKILLS_ALL,
   BUCCANEER_LINK_SKILLS,
 } from './buccaneer/index.js'
+
+import {
+  CORSAIR_SKILLS,
+  CORSAIR_SIM_SKILLS,
+  CORSAIR_PASSIVE_SKILLS,
+  CORSAIR_BUFFS,
+  CORSAIR_BATTLE_BUFFS,
+  CORSAIR_VMATRIX_SKILLS,
+  CORSAIR_HYPER_SKILLS_ALL,
+  CORSAIR_LINK_SKILLS,
+} from './corsair/index.js'
 
 import {
   DARK_KNIGHT_SKILLS,
@@ -285,6 +297,18 @@ export const JOB_SKILL_REGISTRY = [
     vmatrix: BUCCANEER_VMATRIX_SKILLS,
     hyper: BUCCANEER_HYPER_SKILLS_ALL,
     link: BUCCANEER_LINK_SKILLS,
+  },
+  {
+    jobKey: 'corsair',
+    branchKey: 'pirate',
+    all: CORSAIR_SKILLS,
+    sim: CORSAIR_SIM_SKILLS,
+    passive: CORSAIR_PASSIVE_SKILLS,
+    buffs: CORSAIR_BUFFS,
+    battleBuffs: CORSAIR_BATTLE_BUFFS,
+    vmatrix: CORSAIR_VMATRIX_SKILLS,
+    hyper: CORSAIR_HYPER_SKILLS_ALL,
+    link: CORSAIR_LINK_SKILLS,
   },
   {
     jobKey: 'evan',

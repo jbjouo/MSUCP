@@ -407,6 +407,11 @@
         "name": "Sol Janus: Dusk",
         "description": "HEXA shared: passively generates Primal Crystals from attacks."
       }
+    },
+    "corsair": {
+      "ahoy_mateys_crew": {
+        "name": "Ahoy Mateys (Crew Summoned)"
+      }
     }
   },
   "cosmetic": {
@@ -1299,6 +1304,7 @@
       "nw_last_resort": "Last Resort",
       "evan_spiral_of_mana": "Spiral of Mana",
       "pal_impenetrable_skin": "Impenetrable Skin",
+      "cs_loaded_dice": "Loaded Dice",
       "erda_nova": "Erda Nova",
       "will_of_erda": "Will of Erda",
       "decent_holy_symbol": "Decent Holy Symbol",
