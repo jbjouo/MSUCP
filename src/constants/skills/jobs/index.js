@@ -10,6 +10,8 @@ export * from './hero/index.js'
 export * from './luminous/index.js'
 export * from './night-walker/index.js'
 export * from './night-lord/index.js'
+export * from './paladin/index.js'
+export * from './evan/index.js'
 export * from './shadower/index.js'
 export * from './bowmaster/index.js'
 export * from './wind-archer/index.js'
@@ -138,6 +140,29 @@ import {
 } from './night-lord/index.js'
 
 import {
+  PALADIN_SKILLS,
+  PALADIN_SIM_SKILLS,
+  PALADIN_PASSIVE_SKILLS,
+  PALADIN_BUFFS,
+  PALADIN_BATTLE_BUFFS,
+  PALADIN_VMATRIX_SKILLS,
+  PALADIN_HYPER_SKILLS_ALL,
+  PALADIN_LINK_SKILLS,
+} from './paladin/index.js'
+
+import {
+  EVAN_SKILLS,
+  EVAN_SIM_SKILLS,
+  EVAN_PASSIVE_SKILLS,
+  EVAN_BUFFS,
+  EVAN_BATTLE_BUFFS,
+  EVAN_VMATRIX_SKILLS,
+  EVAN_HYPER_SKILLS_ALL,
+  EVAN_LINK_SKILLS,
+  EVAN_TOGGLE_SKILLS,
+} from './evan/index.js'
+
+import {
   SHADOWER_SKILLS,
   SHADOWER_SIM_SKILLS,
   SHADOWER_PASSIVE_SKILLS,
@@ -202,6 +227,18 @@ export const JOB_SKILL_REGISTRY = [
     link: DARK_KNIGHT_LINK_SKILLS,
   },
   {
+    jobKey: 'paladin',
+    branchKey: 'warrior',
+    all: PALADIN_SKILLS,
+    sim: PALADIN_SIM_SKILLS,
+    passive: PALADIN_PASSIVE_SKILLS,
+    buffs: PALADIN_BUFFS,
+    battleBuffs: PALADIN_BATTLE_BUFFS,
+    vmatrix: PALADIN_VMATRIX_SKILLS,
+    hyper: PALADIN_HYPER_SKILLS_ALL,
+    link: PALADIN_LINK_SKILLS,
+  },
+  {
     jobKey: 'hero',
     branchKey: 'warrior',
     all: HERO_SKILLS,
@@ -248,6 +285,19 @@ export const JOB_SKILL_REGISTRY = [
     vmatrix: BUCCANEER_VMATRIX_SKILLS,
     hyper: BUCCANEER_HYPER_SKILLS_ALL,
     link: BUCCANEER_LINK_SKILLS,
+  },
+  {
+    jobKey: 'evan',
+    branchKey: 'magician',
+    all: EVAN_SKILLS,
+    sim: EVAN_SIM_SKILLS,
+    passive: EVAN_PASSIVE_SKILLS,
+    buffs: EVAN_BUFFS,
+    battleBuffs: EVAN_BATTLE_BUFFS,
+    vmatrix: EVAN_VMATRIX_SKILLS,
+    hyper: EVAN_HYPER_SKILLS_ALL,
+    link: EVAN_LINK_SKILLS,
+    toggle: EVAN_TOGGLE_SKILLS,
   },
   {
     jobKey: 'luminous',

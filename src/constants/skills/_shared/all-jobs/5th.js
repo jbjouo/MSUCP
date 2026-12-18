@@ -48,7 +48,8 @@ export const ALL_JOBS_5TH_SKILLS = [
     kind: 'buff',
     mastery: 1,
     skillLevelBonus: 1,
-    cp: { role: 'buff' },
+    // 與聖騎士本體 Combat Orders(+2,pal_combat_orders)同組互斥
+    cp: { role: 'buff', group: 'combat_orders' },
   },
 
   // ── 純 V 矩陣技能 (只具備 vmatrix 角色) ──────────────────────────────
@@ -90,7 +91,8 @@ export const ALL_JOBS_5TH_SKILLS = [
     imageUrl: ICON('Decent_Advanced_Blessing'),
     advancement: 5,
     kind: 'buff',
-    vmatrix: { kind: 'skill', passive: { type: 'allStat', per: 5 } },
+    // wz 400001005 common 無 strX / dexX / intX / lukX(只有 HP / MP 等)→ 無全屬性被動(使用者確認)
+    vmatrix: { kind: 'skill' },
   },
   {
     id: 'decent_speed_infusion',

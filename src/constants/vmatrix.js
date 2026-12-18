@@ -40,7 +40,8 @@ export function passiveValueAt(skill, level) {
   if (!p) return 0
   const lv = Math.floor(Number(level) || 0)
   if (lv <= 0) return 0
-  return Math.ceil(lv / p.per)
+  // base:wz 公式的固定項(例:Spiral of Mana madX = 5 + x → base 5、per 1)
+  return (p.base || 0) + Math.ceil(lv / p.per)
 }
 
 // 取得 V 矩陣面板用的名稱 / 描述 key(優先 vmatrix 內的,否則 fallback 到技能本體)

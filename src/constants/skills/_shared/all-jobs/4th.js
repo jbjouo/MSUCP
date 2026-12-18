@@ -1,7 +1,7 @@
 // 全職業共通 — 4 轉
 // Maple Warrior — 主屬 AP × X% 的可開關 buff
 
-import { LOCAL_ICON, ASSET } from '../helpers.js'
+import { LOCAL_ICON, ASSET, mapleWarriorPct } from '../helpers.js'
 
 export const ALL_JOBS_4TH_SKILLS = [
   {
@@ -14,10 +14,10 @@ export const ALL_JOBS_4TH_SKILLS = [
     advancement: 4,
     kind: 'buff',
     baseLevel: 30,
-    // 依 AP 配點的主屬性 × X%;Lv30 = 15%,Combat Orders +1 → 16%
+    // 依 AP 配點的主屬性 × X%;X = u(lv/2)(wz):Lv30 = 15%,Combat Orders +1 → 16%,聖騎士 +2(Lv32)→ 16%
     contribute(ctx) {
       const lv = ctx.effectiveLevel
-      const pct = Math.max(0, 15 + (lv - 30))
+      const pct = mapleWarriorPct(lv)
       const ap = ctx.baseStats[ctx.primary] || 0
       const bonus = Math.floor(ap * pct / 100)
       if (!bonus) return []

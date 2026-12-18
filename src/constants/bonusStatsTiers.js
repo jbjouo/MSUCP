@@ -169,6 +169,9 @@ export const REFERENCE_WEAPON_DATA = {
     160: { atk: 205 },              // AbsoLab Piercing Spear
     200: { atk: 295 },              // Arcane Umbra Spear
   },
+  two_handed_sword: {
+    200: { atk: 295 },              // Arcane Umbra Two-handed Sword (1402259)
+  },
   shining_rod: {
     120: { atk: 81, matk: 133 },    // Necro Shining Rod
     160: { atk: 143, matk: 241 },   // AbsoLab Shining Rod
@@ -215,8 +218,13 @@ export const JOB_CP_REFERENCE_WEAPON = {
   windarcher:  { subType: 'bow', attKey: 'atk' },
   // Heroes (Magician)
   luminous:    { subType: 'shining_rod', attKey: 'matk' },
+  evan:        { subType: 'wand', attKey: 'matk' },     // 龍魔導士:同冒險家法師以短杖為基準(使用者確認)
   // Adventurer Warrior — 槍 (spear) / 矛 (polearm) 皆以槍為基準(假設遊戲內兩者 CP 相同,待實測)
   darkKnight:  { subType: 'spear', attKey: 'atk' },
+  // 聖騎士 — 可用單手劍 1.20 / 單手棍 1.24 / 雙手劍 1.34 / 雙手棍 1.34;以雙手劍為基準(實際主流武器、
+  //   JOB_ATT_META.paladin weaponConst 1.34 即雙手常數)。CP 實際效果 = 穿戴武器換成同星力 / 星火段的弓
+  //   (基準武器在 Z2×Z3 中抵消,只影響面板顯示的 Z2 與武器差值);目前只有 Lv200 模板,待實測
+  paladin:     { subType: 'two_handed_sword', attKey: 'atk' },
 }
 
 // 取得某職業在指定等級下的基準武器資料(模板,與實際穿戴無關)

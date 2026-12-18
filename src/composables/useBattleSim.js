@@ -9,6 +9,9 @@ import {
   skillFinalAttackPcts,
   skillIgnitePcts,
   combatOrdersLevelBonus,
+  activeCombatOrdersBonus,
+  mapleWarriorPct,
+  MAPLE_WARRIOR_BASE_LEVEL,
 } from '../constants/skills/_shared/helpers.js'
 import {
   ENEMY_ELEM_RESIST_PCT,
@@ -254,15 +257,15 @@ function computeBuffStatFlat(att) {
   for (const b of boosts) {
     if (b.type !== 'mapleWarriorEnhance') continue
     let mwOn = false
-    let coOn = false
+    let coBonus = 0
     try {
       const toggles = useCpToggles()
       mwOn = toggles.isBuffActive('maple_warrior')
-      coOn = toggles.isBuffActive('combat_orders')
+      coBonus = activeCombatOrdersBonus((id) => toggles.isBuffActive(id))
     } catch {}
     if (!mwOn) continue
-    // 楓葉祝福:Lv30 = 15%,Combat Orders +1 級 → 16%
-    const mwPct = 15 + (coOn ? 1 : 0)
+    // 楓葉祝福% = u(Lv/2):Lv30 = 15%,Combat Orders +1 / 聖騎士 +2 → 16%
+    const mwPct = mapleWarriorPct(MAPLE_WARRIOR_BASE_LEVEL + coBonus)
     const boostPct = Math.floor((mwPct * b.pct) / 100)
     const primaryKey = att?.primaryStat
     const ap = primaryKey && cpBaseStats ? Number(cpBaseStats.value?.[primaryKey]) || 0 : 0

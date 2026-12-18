@@ -784,6 +784,9 @@
     "root_abyss_bowman": {
       "name": "Root Abyss Set (Bowman)"
     },
+    "root_abyss_pirate": {
+      "name": "Root Abyss Set (Pirate)"
+    },
     "falcon_wing": {
       "name": "Falcon Wing Set"
     },
@@ -1294,6 +1297,8 @@
       "blink": "Blink",
       "phalanx_charge": "Phalanx Charge",
       "nw_last_resort": "Last Resort",
+      "evan_spiral_of_mana": "Spiral of Mana",
+      "pal_impenetrable_skin": "Impenetrable Skin",
       "erda_nova": "Erda Nova",
       "will_of_erda": "Will of Erda",
       "decent_holy_symbol": "Decent Holy Symbol",
@@ -1588,6 +1593,7 @@
   "cp": {
     "skillHeader": "SKILL",
     "buffHeader": "BUFF",
+    "genuineSkill": "◆ Genuine class skill (not the weaker Decent / equipment version)",
     "titleHeader": "TITLE",
     "tempBuffHeader": "TEMP BUFF",
     "simDps": {

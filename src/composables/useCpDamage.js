@@ -407,9 +407,11 @@ export function useCpDamage() {
     // 技能 (被動 + toggle)
     const myJobKey = currentJob.value?.key || null
     const weaponEntry = equippedEntries.find((e) => e?.item?.type === 'weapon') || null
+    const secondaryEntry = equippedEntries.find((e) => e?.item?.type === 'secondary') || null
     const skillCtx = {
       jobKey: myJobKey,
       weaponSubType: weaponEntry?.item?.subType || null,
+      secondarySubType: secondaryEntry?.item?.subType || null,
       characterLevel: charState.level,
       skillLevelBonus,
       hasHyper,

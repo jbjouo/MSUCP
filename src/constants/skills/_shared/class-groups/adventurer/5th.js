@@ -8,7 +8,7 @@
 //
 // CP 面板:臨時增益開關(_temporary),與戰鬥模擬同一公式(見 contribute / battle 註解)
 
-import { LOCAL_ICON } from '../../helpers.js'
+import { LOCAL_ICON, activeCombatOrdersBonus, mapleWarriorPct, MAPLE_WARRIOR_BASE_LEVEL } from '../../helpers.js'
 
 const ICON = (name) => LOCAL_ICON(name, 'common')
 
@@ -38,7 +38,7 @@ export const ADVENTURER_5TH_SKILLS = [
     baseLevel: 25,         // master 25;等級由 V 矩陣面板 (0~30) 調整
     vmatrix: { kind: 'skill', maxLevel: 30 },
     // CP 臨時增益 — 數值公式同戰鬥模擬 (useBattleSim computeBuffStatFlat),但主屬加值會吃主屬 %:
-    //   提升% = floor(楓葉祝福% × 增幅%/100),楓葉祝福% = 15 (+1 戰鬥命令)
+    //   提升% = floor(楓葉祝福% × 增幅%/100),楓葉祝福% = u(楓葉等級/2)(Lv30 15;戰鬥命令 +1 / 聖騎士 +2 皆為 16)
     //   主屬 = floor(AP × 提升%/100) — 一般 flat,會再吃主屬 %(同楓葉祝福);需楓葉祝福開啟
     //   Damage = 17 + 0.5 × (Lv − 25);等級 = V 矩陣面板,0 = 未習得 → 無效果
     //   臨時增益開關只影響 CP 頁,不進 useCpDamage(戰鬥模擬讀的那份)— 戰鬥模擬照舊由 battle 設定自動施放
@@ -53,7 +53,7 @@ export const ADVENTURER_5TH_SKILLS = [
         ? ctx.t('cp.tip.buffPrefix', { name: `${ctx.t(this.nameKey)} Lv.${lv}` })
         : `Buff: ${this.name} Lv.${lv}`
       if (ctx.isBuffActive?.('maple_warrior')) {
-        const mwPct = 15 + (ctx.isBuffActive('combat_orders') ? 1 : 0)
+        const mwPct = mapleWarriorPct(MAPLE_WARRIOR_BASE_LEVEL + activeCombatOrdersBonus(ctx.isBuffActive))
         const boostPct = Math.floor((mwPct * (350 + 10 * (lv - 25))) / 100)
         const ap = ctx.baseStats[ctx.primary] || 0
         const flat = Math.floor((ap * boostPct) / 100)

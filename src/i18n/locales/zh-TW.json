@@ -784,6 +784,9 @@
     "root_abyss_bowman": {
       "name": "深淵 BOSS 套(弓箭手)"
     },
+    "root_abyss_pirate": {
+      "name": "深淵 BOSS 套(海盜)"
+    },
     "falcon_wing": {
       "name": "Falcon Wing Set"
     },
@@ -1110,7 +1113,7 @@
       "archmageIL": "冰雷大魔導士",
       "bishop": "主教",
       "bowmaster": "箭神",
-      "marksman": "遊俠",
+      "marksman": "神射手",
       "pathfinder": "開拓者",
       "nightlord": "夜使者",
       "shadower": "暗影神偷",
@@ -1294,6 +1297,8 @@
       "blink": "Blink",
       "phalanx_charge": "Phalanx Charge",
       "nw_last_resort": "Last Resort",
+      "evan_spiral_of_mana": "Spiral of Mana",
+      "pal_impenetrable_skin": "Impenetrable Skin",
       "erda_nova": "Erda Nova",
       "will_of_erda": "Will of Erda",
       "decent_holy_symbol": "Decent Holy Symbol",
@@ -1588,6 +1593,7 @@
   "cp": {
     "skillHeader": "技能",
     "buffHeader": "增益",
+    "genuineSkill": "◆ 職業本體技能(非 Decent / 裝備提供的弱化版)",
     "titleHeader": "稱號",
     "tempBuffHeader": "臨時增益",
     "simDps": {

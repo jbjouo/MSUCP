@@ -52,7 +52,12 @@ function displayDescription(entry) {
 function tooltipText(entry) {
   const n = displayName(entry)
   const d = displayDescription(entry)
-  return d ? `${n} — ${d}` : n
+  const base = d ? `${n} — ${d}` : n
+  return isGenuineBuff(entry) ? `${base}\n${t('cp.genuineSkill')}` : base
+}
+// 職業本體技能(真):職業專屬、且與共用的 Decent / 裝備版(假,效果較弱)同組互斥 — 例:聖騎士 Combat Orders、弓手 Sharp Eyes
+function isGenuineBuff(entry) {
+  return !!(entry?.jobs?.length && entry?.cp?.group)
 }
 const {
   activeBuffs,
@@ -686,9 +691,12 @@ const breakdowns = computed(() => {
   const myJobKey = currentJob.value?.key || null
   const weaponUid = equipState.equipped.weapon
   const weaponEntry = weaponUid ? resolveEntry(weaponUid) : null
+  const secondaryUid = equipState.equipped.secondary
+  const secondaryEntry = secondaryUid ? resolveEntry(secondaryUid) : null
   const skillCtx = {
     jobKey: myJobKey,
     weaponSubType: weaponEntry?.item?.subType || null,
+    secondarySubType: secondaryEntry?.item?.subType || null,
     characterLevel: charState.level,
     skillLevelBonus, // Combat Orders 等會影響被動技能等級
     hasHyper,
@@ -1627,7 +1635,7 @@ function onPanelOut(e) {
             :key="buff.id"
             type="button"
             class="buff-cell"
-            :class="{ 'buff-cell--on': isBuffActive(buff.id) }"
+            :class="{ 'buff-cell--on': isBuffActive(buff.id), 'buff-cell--genuine': isGenuineBuff(buff) }"
             :title="tooltipText(buff)"
             @click="toggleBuff(buff.id)"
           >
@@ -2349,6 +2357,19 @@ function onPanelOut(e) {
   font-weight: 700;
   line-height: 15px;
   text-align: center;
+  pointer-events: none;
+}
+.buff-cell--genuine::after {
+  /* 職業本體技能標記:左下角青色三角(與選取的金框區隔) */
+  content: '';
+  position: absolute;
+  left: 1px;
+  bottom: 1px;
+  width: 0;
+  height: 0;
+  border-left: 11px solid #4fe3c1;
+  border-top: 11px solid transparent;
+  border-bottom-left-radius: 4px;
   pointer-events: none;
 }
 .buff-cell--on {

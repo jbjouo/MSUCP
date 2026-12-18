@@ -20,7 +20,7 @@ const ITEMS_MAP = Object.fromEntries(
 //   同系列的職業分版合併為一顆按鈕;「女皇」= Lv140 套裝總稱
 //   (Dragon Tail / Raven Horn;未來新增的 140 等 set 也歸此組)
 export const SET_FILTER_GROUPS = [
-  { key: 'root_abyss',     setIds: ['root_abyss_magician', 'root_abyss_thief', 'root_abyss_warrior', 'root_abyss_bowman'] },
+  { key: 'root_abyss',     setIds: ['root_abyss_magician', 'root_abyss_thief', 'root_abyss_warrior', 'root_abyss_bowman', 'root_abyss_pirate'] },
   { key: 'absolab',        setIds: ['absolab_magician', 'absolab_thief', 'absolab_warrior', 'absolab_bowman'] },
   { key: 'arcane_umbra',   setIds: ['arcane_umbra_magician', 'arcane_umbra_thief', 'arcane_umbra_warrior', 'arcane_umbra_bowman', 'arcane_umbra_pirate'] },
   { key: 'pitched_boss',   setIds: ['pitched_boss'] },
@@ -90,6 +90,24 @@ export const ITEM_SETS = [
       { id: 'top_eagle_eye_ranger_cowl', name: 'Eagle Eye Ranger Cowl', type: 'top' },
       { id: 'btm_trixter_ranger_pants', name: 'Trixter Ranger Pants', type: 'bottom' },
       { id: 'wpn_fafnir_wind_chaser', name: 'Fafnir Wind Chaser', type: 'weapon' },
+    ],
+    tiers: [
+      { count: 2, stats: { hp: 1000, mp: 1000, str: 20, dex: 20 } },
+      { count: 3, stats: { hpPct: 10, mpPct: 10, atk: 50 } },
+      { count: 4, stats: { bossDmg: 30 } },
+    ],
+  },
+  {
+    id: 'root_abyss_pirate',
+    nameKey: 'itemSet.root_abyss_pirate.name',
+    members: [
+      { id: 'hat_royal_wanderer_hat', name: 'Royal Wanderer Hat', type: 'hat' },
+      { id: 'top_eagle_eye_wanderer_coat', name: 'Eagle Eye Wanderer Coat', type: 'top' },
+      { id: 'btm_trixter_wanderer_pants', name: 'Trixter Wanderer Pants', type: 'bottom' },
+      // 海盜 Fafnir 武器(擇一;尚未收錄於 items.json,預寫成員)
+      { id: 'wpn_fafnir_zeliska', name: 'Fafnir Zeliska', type: 'weapon' },
+      { id: 'wpn_fafnir_perforation', name: 'Fafnir Perforation', type: 'weapon' },
+      { id: 'wpn_fafnir_lost_cannon', name: 'Fafnir Lost Cannon', type: 'weapon' },
     ],
     tiers: [
       { count: 2, stats: { hp: 1000, mp: 1000, str: 20, dex: 20 } },
@@ -414,6 +432,7 @@ export const ITEM_SETS = [
     nameKey: 'itemSet.arcane_umbra_pirate.name',
     members: [
       { id: 'shoes_arcane_umbra_pirate_shoes', name: 'Arcane Umbra Pirate Shoes', type: 'shoes' },
+      { id: 'wpn_arcane_umbra_pistol', name: 'Arcane Umbra Pistol', type: 'weapon' },
       { id: 'shoulder_arcane_umbra_pirate_shoulder', name: 'Arcane Umbra Pirate Shoulder', type: 'shoulder' },
       { id: 'glove_arcane_umbra_pirate_gloves', name: 'Arcane Umbra Pirate Gloves', type: 'glove' },
       { id: 'cape_arcane_umbra_pirate_cape', name: 'Arcane Umbra Pirate Cape', type: 'cape' },

@@ -183,7 +183,7 @@ ceil(base × %)  百分比 = [4%, 8%, 12%, 17.6%, 24.2%, 31.944%, 40.9948%]
 - 具名表:`NAMED_BONUS_TIERS` — item 設 `bonusTiersTable: "genesis"` 則優先使用對應表
 - 表中找不到的 base 值 → `computeFlameByFormula()` 自動計算
 - `weaponBonusTiersFor(item, statKey)`:具名表 → 等級表 → 公式 → null(自由輸入)
-- CP 基準武器(`JOB_CP_REFERENCE_WEAPON`):法師=wand / nightwalker,nightlord=claw / shadower=dagger / darkKnight=spear(槍;矛 polearm 同樣換算到槍 → 弓,假設兩者遊戲內 CP 相同,待實測;spear 表 150=171 / 160=205 / 200=295)
+- CP 基準武器(`JOB_CP_REFERENCE_WEAPON`):法師=wand(含龍魔導士 evan)/ nightwalker,nightlord=claw / shadower=dagger / paladin=two_handed_sword(雙手劍,目前只有 Lv200 = 295,待實測)/ darkKnight=spear(槍;矛 polearm 同樣換算到槍 → 弓,假設兩者遊戲內 CP 相同,待實測;spear 表 150=171 / 160=205 / 200=295)
 - **創世武器**(`bonusTiersTable: 'genesis'`)改比**創世模板**:`NAMED_REFERENCE_WEAPON_DATA.genesis`(弓 318 = Genesis Bow 1452266 為通用基準;wand 400 / staff 406 / shining_rod 400 / dagger 318 / claw 172),星火查創世表;`jobCpReferenceWeapon` / `universalBowReference` 第 3 參數傳 `item.bonusTiersTable`
 - `REFERENCE_WEAPON_DATA` 等級檔:150 / 160(AbsoLab;bow=192)/ 200 / **98(unmintable 商店檔:wand=Dimon Wand 69/113;bow 基準=90 ATK,同 key 98 與 100 各一筆,100=White Nisrock 95)** — Lv98 wand 穿戴者經 key 98 對到同檔 1.3 基準弓
 
@@ -246,6 +246,7 @@ ceil(base × %)  百分比 = [4%, 8%, 12%, 17.6%, 24.2%, 31.944%, 40.9948%]
 5. 技能 SKILL / Buff / 圖鑑 / 聯盟 / Hyper Stat / 秘法 / 內潛 / V 矩陣 / Link Skill / 寵物
 
 - buff 設 `hidden: true` → 增益欄隱藏且不生效(保留定義);目前:Gold Richie Resort VIP / Golden Radiance(活動結束)
+- **真 / 假技能**:職業本體技能(有 `jobs` 且有 `cp.group`,與共用 Decent / 裝備版同組互斥)在增益欄左下角顯示青色三角 + tooltip「職業本體技能」(`isGenuineBuff`);選取狀態仍是金框,兩者不衝突
 
 ### MULTIPLICATIVE_KEYS
 
@@ -395,7 +396,7 @@ skills/_shared/
 - **Combat Orders(戰鬥命令)規則寫死:只影響 4 轉技能**(`advancement === 4`,等級 +1)— `helpers.js` 的 `combatOrdersLevelBonus()`;sim 攻擊技能 / 戰鬥 activeToggle buff / CP buff `effectiveLevel` / CP 被動 `ctx.skillLevelBonus` 四處共用。0~3 轉、5 轉 V、6 轉、hyper 一律不吃,不再逐技能標旗標
 - `useVmatrixLevel` / `requiresVmatrixLevel` — 等級連動 V 矩陣面板;後者面板 0 = 不自動施放(Mana Overload 無此旗標,維持預設常駐)
 - `battle.statBoost: { type: 'mapleWarriorEnhance', basePct, perLevelPct }` — MWGB 型主屬加成:
-  提升% = `floor(楓葉祝福% × 增幅%/100)`(楓勇 15+CO)、主屬 flat = `floor(AP × 提升%)`,**併入一般 flat 再吃主屬 %**(同 CP 頁);
+  提升% = `floor(楓葉祝福% × 增幅%/100)`(楓勇% = u(等級/2):Lv30 15、共用 CO +1 / 聖騎士 CO +2 皆 16;`helpers.js mapleWarriorPct / activeCombatOrdersBonus`)、主屬 flat = `floor(AP × 提升%)`,**併入一般 flat 再吃主屬 %**(同 CP 頁);
   需 `maple_warrior` CP buff 開啟;主擊與 DoT(快照)皆吃(引擎 `adjustedBaseRaw`)
 - `battle.statScaledFinalDmg: { stat, perStat, pctPerStep, maxPct }` — 開啟「當下」依屬性總值快照額外終傷(Benediction:每 2500 INT +1%,上限 45%);期間屬性變動不影響,重新開啟重新快照
 - `battle.durationFloor` — 時長公式帶 floor 的 buff(Benediction:30 + floor(lv/2) 秒,perLevel 0.5)
@@ -406,8 +407,8 @@ skills/_shared/
 - **超技能強化配點 → CP**:`useCpDamage` / `CpCalculatorPage` 的 buff ctx 與被動 skillCtx 都帶 `hasHyper(id)`(已點且等級達標);職業被動 / buff 在 `contribute` 內自行判斷
 - 被動技能只收錄影響 CP 的屬性(排除:熟練度、狀態抗性、屬性抗性、damage taken、攻速、HP/MP)
 - 技能提升其他技能傷害的被動(如 Raging Serpent Assault +100%)暫不收錄,待戰鬥模擬時加入
-- 已建立:archmage-fp / archmage-il(僅 CP 被動 / buff,未列入戰鬥模擬)/ night-lord(僅 CP 被動 / buff;4 轉 Claw Expert / Dark Harmony / Frailty Curse 被動吃 CO,公式已與 wz 412.img common 比對一致;Epic Adventure 為臨時增益、Bleed Dart 為一般 buff(wz 一般模式無冷卻、可自動 Buff);圖示 76 張於 `public/skills/nightlord/`)/ hero(僅 CP 被動 / buff;Combo Attack 以鬥氣全滿計,顆數 5+floor(lv/6)、每顆終傷 5+ceil(lv/6)% 由 Advanced Combo 等級決定並吃 CO;hyper 9 強化進配點面板,Reinforce / Boss Rush / AFA Ferocity 經 `ctx.hasHyper(id)` 影響 CP;Epic Adventure / Cry Valhalla 為臨時增益;5 轉未收)/ bishop / shadower / buccaneer / night-walker(含完整 hyper 9 項) / dark-knight / wind-archer / luminous
-- 技能資料庫(scripts/skill-db):archmage-fp / night-lord(角色 CHARd0irrriikg4s73efq9v0)/ hero(角色 CHARd0jnkpfpq2cs73arc9q0,圖示於 `public/skills/hero/`)/ arch-mage-i-l(冰雷,角色 CHARd0iv7o4aep1s73dr1hfg,圖示 72 張於 `public/skills/archmage-il/`)/ bishop / shadower / buccaneer / night-walker / hoyoung / dark-knight / wind-archer / luminous
+- 已建立:archmage-fp / archmage-il(僅 CP 被動 / buff,未列入戰鬥模擬)/ evan(僅 CP;數值與 wz 2001 / 2200~2217.img 一致;0 轉專屬 Inherited Will(20010194)MATK +10・全屬 +10,解任務取得 → 技能欄開關(同 Will of the Alliance);Spell Mastery 短杖爆擊 +5 看 `ctx.weaponSubType`;Magic Amplification 為被動、Blessing of the Onyx 為 buff、Partners 不收;Heroic Memories 臨時增益;圖示 80 張於 `public/skills/evan/`)/ paladin(僅 CP;數值與 wz 120~122.img 一致;High Paladin 依武器 `ctx.weaponSubType` 加爆傷 / 棍類無視另列一筆相乘;Shield Mastery 看 `ctx.secondarySubType`(shield / rosary);Greater Vessel of Light 以 5 顆光之力計;本體 Combat Orders +2 級與共用 +1 同 group 互斥;5 轉 Impenetrable Skin 被動 STR = V 等級(V 矩陣);圖示 70 張於 `public/skills/paladin/`)/ night-lord(僅 CP 被動 / buff;4 轉 Claw Expert / Dark Harmony / Frailty Curse 被動吃 CO,公式已與 wz 412.img common 比對一致;Epic Adventure 為臨時增益、Bleed Dart 為一般 buff(wz 一般模式無冷卻、可自動 Buff);圖示 76 張於 `public/skills/nightlord/`)/ hero(僅 CP 被動 / buff;Combo Attack 以鬥氣全滿計,顆數 5+floor(lv/6)、每顆終傷 5+ceil(lv/6)% 由 Advanced Combo 等級決定並吃 CO;hyper 9 強化進配點面板,Reinforce / Boss Rush / AFA Ferocity 經 `ctx.hasHyper(id)` 影響 CP;Epic Adventure / Cry Valhalla 為臨時增益;5 轉未收)/ bishop / shadower / buccaneer / night-walker(含完整 hyper 9 項) / dark-knight / wind-archer / luminous
+- 技能資料庫(scripts/skill-db):archmage-fp / evan(角色 CHARd36j2vlpjpgs738v5cd0)/ paladin(角色 CHARd0qq6e7gmqgc73els7lg)/ night-lord(角色 CHARd0irrriikg4s73efq9v0)/ hero(角色 CHARd0jnkpfpq2cs73arc9q0,圖示於 `public/skills/hero/`)/ arch-mage-i-l(冰雷,角色 CHARd0iv7o4aep1s73dr1hfg,圖示 72 張於 `public/skills/archmage-il/`)/ bishop / shadower / buccaneer / night-walker / hoyoung / dark-knight / wind-archer / luminous
 
 ## MSU Open API 工具 (`scripts/`)
 

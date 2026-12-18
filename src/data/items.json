@@ -5926,6 +5926,134 @@
         "luk": 10
       },
       "imageUrl": "/msucp/images/items/1352292.png"
+    },
+    {
+      "id": "sec_evolving_sacred_rosary",
+      "apiItemId": 1352213,
+      "name": "Evolving Sacred Rosary",
+      "nameEn": "Evolving Sacred Rosary",
+      "type": "secondary",
+      "subType": "rosary",
+      "level": 100,
+      "classes": [
+        "warrior"
+      ],
+      "maxStars": 0,
+      "stats": {
+        "atk": 5,
+        "str": 10,
+        "dex": 10
+      },
+      "imageUrl": "/msucp/images/items/1352213.png"
+    },
+    {
+      "id": "sec_evolving_dragon_masters_legacy",
+      "apiItemId": 1352943,
+      "name": "Evolving Dragon Master's Legacy",
+      "nameEn": "Evolving Dragon Master's Legacy",
+      "type": "secondary",
+      "subType": "document",
+      "level": 100,
+      "classes": [
+        "magician"
+      ],
+      "maxStars": 0,
+      "stats": {
+        "matk": 5,
+        "int": 10,
+        "luk": 10
+      },
+      "imageUrl": "/msucp/images/items/1352943.png"
+    },
+    {
+      "id": "hat_royal_wanderer_hat",
+      "apiItemId": 1003801,
+      "name": "Royal Wanderer Hat",
+      "nameEn": "Royal Wanderer Hat",
+      "type": "hat",
+      "level": 150,
+      "classes": [
+        "pirate"
+      ],
+      "maxStars": 25,
+      "stats": {
+        "atk": 2,
+        "str": 40,
+        "dex": 40,
+        "hp": 360,
+        "mp": 360,
+        "def": 300,
+        "ignoreDef": 10
+      },
+      "imageUrl": "/msucp/images/items/1003801.png"
+    },
+    {
+      "id": "sec_evolving_falcon_eye",
+      "apiItemId": 1352913,
+      "name": "Evolving Falcon Eye",
+      "nameEn": "Evolving Falcon Eye",
+      "type": "secondary",
+      "subType": "far_sight",
+      "level": 100,
+      "classes": [
+        "pirate"
+      ],
+      "maxStars": 0,
+      "stats": {
+        "atk": 5,
+        "str": 10,
+        "dex": 10
+      },
+      "imageUrl": "/msucp/images/items/1352913.png"
+    },
+    {
+      "id": "wpn_arcane_umbra_pistol",
+      "apiItemId": 1492235,
+      "name": "Arcane Umbra Pistol",
+      "nameEn": "Arcane Umbra Pistol",
+      "type": "weapon",
+      "subType": "gun",
+      "level": 200,
+      "req": {
+        "dex": 600
+      },
+      "classes": [
+        "pirate"
+      ],
+      "maxStars": 25,
+      "attackSpeed": 5,
+      "stats": {
+        "atk": 216,
+        "str": 100,
+        "dex": 100,
+        "bossDmg": 30,
+        "ignoreDef": 20
+      },
+      "imageUrl": "/msucp/images/items/1492235.png"
+    },
+    {
+      "id": "pendant_prepared_pendant_of_the_spirit",
+      "apiItemId": 1122334,
+      "name": "Prepared Pendant of the Spirit",
+      "nameEn": "Prepared Pendant of the Spirit",
+      "type": "pendant",
+      "level": 0,
+      "maxStars": 0,
+      "stats": {},
+      "imageUrl": "/msucp/images/items/1122334.png"
+    },
+    {
+      "id": "bullet_giant_bullets",
+      "apiItemId": 3153006,
+      "name": "Giant Bullets",
+      "nameEn": "Giant Bullets",
+      "type": "bullet",
+      "level": 130,
+      "maxStars": 0,
+      "stats": {
+        "atk": 22
+      },
+      "imageUrl": "/msucp/images/items/3153006.png"
     }
   ]
 }

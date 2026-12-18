@@ -20,6 +20,20 @@ export function skillDamagePct(skill, level) {
 // Combat Orders (戰鬥命令) 規則 — 寫死:只影響 4 轉技能 (advancement === 4),等級 +1
 //   0~3 轉 / 5 轉 (V) / 6 轉 / hyper 一律不吃,不再逐技能標旗標
 export const COMBAT_ORDERS_ADVANCEMENT = 4
+
+// 戰鬥命令類 buff → 等級加成(同 group 'combat_orders' 互斥):共用 Combat Orders +1、聖騎士本體 +2
+export const COMBAT_ORDERS_BUFF_BONUS = { combat_orders: 1, pal_combat_orders: 2 }
+export function activeCombatOrdersBonus(isBuffActive) {
+  let bonus = 0
+  for (const [id, v] of Object.entries(COMBAT_ORDERS_BUFF_BONUS)) if (isBuffActive?.(id)) bonus = Math.max(bonus, v)
+  return bonus
+}
+
+// Maple Warrior 主屬 AP 加成 %:wz x = u(lv/2)(Lv30 = 15、Lv31 = 16、Lv32 = 16)
+export const MAPLE_WARRIOR_BASE_LEVEL = 30
+export function mapleWarriorPct(level) {
+  return Math.ceil(Math.max(0, level) / 2)
+}
 export function combatOrdersLevelBonus(skill, active, bonus = 1) {
   return active && skill?.advancement === COMBAT_ORDERS_ADVANCEMENT ? bonus : 0
 }
