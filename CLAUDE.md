@@ -474,7 +474,7 @@ per-character key 格式:`msucp.char.<charId>.<suffix>`
 | `hyperSkills.v1` | 超技能配點 |
 | `battleRecord.v1` | 戰鬥模擬記錄 |
 
-全域 key:`msucp.characters.v1`(角色名單)、`msucp.activeCharId.v1`、`msucp.enemy.v1`
+全域 key:`msucp.characters.v1`(角色名單)、`msucp.activeCharId.v1`、`msucp.enemy.v1`、`msucp.mintWatch.v1`(mint 測試頁追蹤清單)
 
 **未持久化(session only)**:`useBattleSim`、`useBattleBuffs`、`useDotTracker`
 

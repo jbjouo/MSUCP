@@ -1726,5 +1726,61 @@
       "adv4": "4 轉 / Hyper",
       "v": "5 轉 (V)"
     }
+  },
+  "mintTest": {
+    "title": "消耗品 Mint 測試",
+    "query": "查詢",
+    "querying": "查詢中…",
+    "placeholder": "道具 ID 或 MSU Explorer 連結",
+    "invalidInput": "請輸入道具 ID,或消耗品合約的 MSU Explorer 連結",
+    "queryFailed": "讀取鏈上資料失敗:{msg}",
+    "addWatch": "加入追蹤",
+    "verdict": {
+      "minted": "已 mint",
+      "notMinted": "已登記,目前淨 mint 為 0",
+      "unregistered": "合約上沒有這個 ID"
+    },
+    "total": "淨 mint",
+    "netNote": "淨 mint = 鏈上現存 + 已銷毀,不含已送回遊戲內 (melt) 的數量。曾經 mint 但全部送回的道具也會顯示 0,「首次」同樣以淨 mint 為 0 判斷。",
+    "onChain": "鏈上現存",
+    "burned": "已銷毀",
+    "watchList": "追蹤清單",
+    "watchEmpty": "尚未追蹤任何道具",
+    "notifyMode": "通知方式",
+    "modeFirst": "只通知首次 mint",
+    "modeEvery": "每次 mint 都通知",
+    "remove": "移除",
+    "enableNotify": "開啟瀏覽器通知",
+    "permission": {
+      "granted": "瀏覽器通知已開啟",
+      "denied": "瀏覽器通知已被封鎖,只會在頁面內提示",
+      "unsupported": "此瀏覽器不支援通知,只會在頁面內提示"
+    },
+    "sendTest": "送出測試通知",
+    "keepOpen": "需保持此分頁開啟才會收到通知",
+    "testTitle": "測試通知",
+    "testBody": "這是測試,不是真的 mint",
+    "alertFirst": "{id} 首次 mint",
+    "alertMint": "{id} 有新的 mint",
+    "alertBody": "數量 {amount},區塊 {block}",
+    "live": "即時 mint",
+    "status": {
+      "idle": "已停止",
+      "connecting": "連線中…",
+      "live": "即時監聽中",
+      "retrying": "連線中斷,重新連線中…"
+    },
+    "block": "區塊",
+    "syncing": "補查區塊中…",
+    "start": "開始監聽",
+    "stop": "停止監聽",
+    "onlyWatched": "只顯示追蹤的道具",
+    "itemId": "道具 ID",
+    "amount": "數量",
+    "receiver": "接收地址",
+    "tx": "交易",
+    "first": "首次",
+    "new": "新",
+    "noEvents": "目前沒有紀錄"
   }
 }

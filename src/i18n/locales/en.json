@@ -1726,5 +1726,61 @@
       "adv4": "4th Job / Hyper",
       "v": "5th Job (V)"
     }
+  },
+  "mintTest": {
+    "title": "Consumable Mint Test",
+    "query": "Check",
+    "querying": "Checking…",
+    "placeholder": "Item ID or MSU Explorer link",
+    "invalidInput": "Enter an item ID, or an MSU Explorer link for the consumable contract",
+    "queryFailed": "Failed to read on-chain data: {msg}",
+    "addWatch": "Watch",
+    "verdict": {
+      "minted": "Minted",
+      "notMinted": "Registered, net minted is 0",
+      "unregistered": "This ID is not on the contract"
+    },
+    "total": "Net minted",
+    "netNote": "Net minted = on chain + burned. It excludes items sent back into the game (melted), so an item that was minted and fully melted also shows 0. \"First\" is judged the same way.",
+    "onChain": "On chain",
+    "burned": "Burned",
+    "watchList": "Watch list",
+    "watchEmpty": "No items watched yet",
+    "notifyMode": "Notify on",
+    "modeFirst": "First mint only",
+    "modeEvery": "Every mint",
+    "remove": "Remove",
+    "enableNotify": "Enable browser notifications",
+    "permission": {
+      "granted": "Browser notifications are on",
+      "denied": "Browser notifications are blocked; alerts only show on this page",
+      "unsupported": "This browser has no notification support; alerts only show on this page"
+    },
+    "sendTest": "Send test notification",
+    "keepOpen": "Keep this tab open to receive notifications",
+    "testTitle": "Test notification",
+    "testBody": "This is a test, not a real mint",
+    "alertFirst": "{id} minted for the first time",
+    "alertMint": "New mint of {id}",
+    "alertBody": "Amount {amount}, block {block}",
+    "live": "Live mints",
+    "status": {
+      "idle": "Stopped",
+      "connecting": "Connecting…",
+      "live": "Listening",
+      "retrying": "Connection lost, reconnecting…"
+    },
+    "block": "Block",
+    "syncing": "Catching up on blocks…",
+    "start": "Start",
+    "stop": "Stop",
+    "onlyWatched": "Watched items only",
+    "itemId": "Item ID",
+    "amount": "Amount",
+    "receiver": "Receiver",
+    "tx": "Transaction",
+    "first": "First",
+    "new": "New",
+    "noEvents": "No mints to show"
   }
 }

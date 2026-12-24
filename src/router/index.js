@@ -77,6 +77,13 @@ routes.push({
   component: () => import('../pages/FxTestPage.vue'),
 })
 
+// 消耗品 mint 測試頁 — 不放進選單,只能直接輸入網址 /mint-test 進入;直接讀 Henesys 鏈上合約
+routes.push({
+  path: '/mint-test',
+  name: 'mintTest',
+  component: () => import('../pages/MintTestPage.vue'),
+})
+
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
