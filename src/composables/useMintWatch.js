@@ -85,9 +85,9 @@ function saveWatch() {
   } catch { /* 無法寫入時僅本次有效 */ }
 }
 
-function addWatch(id) {
+function addWatch(id, mode = 'first') {
   if (state.watch.some((w) => w.id === id)) return
-  state.watch.push({ id, mode: 'first' })
+  state.watch.push({ id, mode: mode === 'every' ? 'every' : 'first' })
   saveWatch()
 }
 function removeWatch(id) {

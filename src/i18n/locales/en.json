@@ -1749,6 +1749,7 @@
     "notifyMode": "Notify on",
     "modeFirst": "First mint only",
     "modeEvery": "Every mint",
+    "firstNever": "Already minted, so this mode will not notify. Switch to \"Every mint\"",
     "remove": "Remove",
     "enableNotify": "Enable browser notifications",
     "permission": {
@@ -1757,7 +1758,14 @@
       "unsupported": "This browser has no notification support; alerts only show on this page"
     },
     "sendTest": "Send test notification",
-    "keepOpen": "Keep this tab open to receive notifications",
+    "sound": "Sound",
+    "notifyResult": {
+      "sent": "Sent, but the browser has not reported it as shown",
+      "shown": "The browser reports the notification was shown. If you did not see it, check your system notification and do-not-disturb settings",
+      "error": "The browser could not show the notification. Check that your system allows notifications from this browser",
+      "promptIgnored": "Permission not granted yet. The browser may have tucked the prompt into an address bar icon; click it and allow notifications"
+    },
+    "keepOpen": "Keep this tab open to receive notifications. After a reload, click the page once to allow sound",
     "testTitle": "Test notification",
     "testBody": "This is a test, not a real mint",
     "alertFirst": "{id} minted for the first time",

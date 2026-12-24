@@ -49,41 +49,124 @@ async function runQuery() {
   }
 }
 
-function watchInput() {
-  const id = readInput()
-  if (id) addWatch(id)
+// 已 mint 過的道具用「只通知首次」永遠不會通知 → 加入時預設改「每次」,清單上也提示
+const mintedIds = ref(new Set())
+async function checkMinted(id) {
+  try {
+    const minted = (await queryMint(id)).total > 0n
+    if (minted) mintedIds.value = new Set(mintedIds.value).add(id)
+    return minted
+  } catch {
+    return null
+  }
 }
+async function watchInput() {
+  const id = readInput()
+  if (!id || watchedIds.value.has(id)) return
+  // 查不到狀態時也用「每次」,寧可多報不漏報
+  addWatch(id, (await checkMinted(id)) === false ? 'first' : 'every')
+}
+
+// 系統通知送出結果:'' | sent | shown | error | promptIgnored — 被擋時讓使用者看得到卡在哪一步
+const notifyResult = ref('')
 
 function pushNotification(title, body) {
   if (permission.value !== 'granted') return
+  notifyResult.value = 'sent'
   try {
-    new Notification(title, { body })
-  } catch { /* 部分行動瀏覽器不支援,頁面內仍有提示 */ }
+    const n = new Notification(title, { body, requireInteraction: true })
+    n.onshow = () => { notifyResult.value = 'shown' }
+    n.onerror = () => { notifyResult.value = 'error' }
+    n.onclick = () => {
+      window.focus()
+      n.close()
+    }
+  } catch {
+    // 部分行動瀏覽器不支援建構式
+    notifyResult.value = 'error'
+  }
+}
+
+// 提示音 + 分頁標題:不受系統通知設定影響。瀏覽器要求先點過頁面才能發聲
+const soundOn = ref(true)
+let audio = null
+function unlockAudio() {
+  if (!window.AudioContext) return
+  audio ??= new AudioContext()
+  if (audio.state === 'suspended') audio.resume().catch(() => {})
+}
+function beep() {
+  if (!soundOn.value || audio?.state !== 'running') return
+  for (const [i, freq] of [880, 1175].entries()) {
+    const at = audio.currentTime + i * 0.18
+    const osc = audio.createOscillator()
+    const gain = audio.createGain()
+    osc.frequency.value = freq
+    gain.gain.setValueAtTime(0.2, at)
+    gain.gain.exponentialRampToValueAtTime(0.001, at + 0.17)
+    osc.connect(gain).connect(audio.destination)
+    osc.start(at)
+    osc.stop(at + 0.18)
+  }
+}
+
+let originalTitle = null
+function markTitle(title) {
+  if (!document.hidden) return
+  originalTitle ??= document.title
+  document.title = `🔔 ${title}`
+}
+function restoreTitle() {
+  if (document.hidden || originalTitle === null) return
+  document.title = originalTitle
+  originalTitle = null
+}
+
+function raiseAlert(key, title, body) {
+  alerts.value.unshift({ key, title, body })
+  alerts.value.length = Math.min(alerts.value.length, 20)
+  beep()
+  markTitle(title)
+  pushNotification(title, body)
 }
 
 function notify(event) {
-  const title = t(event.first ? 'mintTest.alertFirst' : 'mintTest.alertMint', { id: event.id })
-  const body = t('mintTest.alertBody', { amount: fmt(event.amount), block: event.block })
-  alerts.value.unshift({ key: event.key, title, body })
-  alerts.value.length = Math.min(alerts.value.length, 20)
-  pushNotification(title, body)
+  raiseAlert(
+    event.key,
+    t(event.first ? 'mintTest.alertFirst' : 'mintTest.alertMint', { id: event.id }),
+    t('mintTest.alertBody', { amount: fmt(event.amount), block: event.block }),
+  )
+}
+function sendTest() {
+  raiseAlert(`test-${Date.now()}`, t('mintTest.testTitle'), t('mintTest.testBody'))
 }
 
 async function enableNotification() {
+  notifyResult.value = ''
   permission.value = await Notification.requestPermission()
+  if (permission.value === 'granted') sendTest()
+  else if (permission.value === 'default') notifyResult.value = 'promptIgnored'
 }
-function sendTest() {
-  const title = t('mintTest.testTitle')
-  const body = t('mintTest.testBody')
-  alerts.value.unshift({ key: `test-${Date.now()}`, title, body })
-  pushNotification(title, body)
+function refreshPermission() {
+  if ('Notification' in window) permission.value = Notification.permission
 }
 
 onMounted(() => {
   runQuery()
   start(notify)
+  state.watch.forEach((w) => checkMinted(w.id))
+  document.addEventListener('visibilitychange', restoreTitle)
+  window.addEventListener('focus', refreshPermission)
+  window.addEventListener('pointerdown', unlockAudio)
 })
-onBeforeUnmount(stop)
+onBeforeUnmount(() => {
+  stop()
+  document.removeEventListener('visibilitychange', restoreTitle)
+  window.removeEventListener('focus', refreshPermission)
+  window.removeEventListener('pointerdown', unlockAudio)
+  if (originalTitle !== null) document.title = originalTitle
+  audio?.close()
+})
 </script>
 
 <template>
@@ -123,12 +206,15 @@ onBeforeUnmount(stop)
           <option value="every">{{ t('mintTest.modeEvery') }}</option>
         </select>
         <button class="mt-btn mt-btn--sub" type="button" @click="removeWatch(w.id)">{{ t('mintTest.remove') }}</button>
+        <span v-if="w.mode === 'first' && mintedIds.has(w.id)" class="mt-error">{{ t('mintTest.firstNever') }}</span>
       </div>
       <div class="mt-row">
         <button v-if="permission === 'default'" class="mt-btn" type="button" @click="enableNotification">{{ t('mintTest.enableNotify') }}</button>
         <span v-else class="mt-muted">{{ t(`mintTest.permission.${permission}`) }}</span>
         <button class="mt-btn mt-btn--sub" type="button" @click="sendTest">{{ t('mintTest.sendTest') }}</button>
+        <label><input v-model="soundOn" type="checkbox" /> {{ t('mintTest.sound') }}</label>
       </div>
+      <p v-if="notifyResult" class="mt-notify" role="status">{{ t(`mintTest.notifyResult.${notifyResult}`) }}</p>
       <p class="mt-muted">{{ t('mintTest.keepOpen') }}</p>
       <ul v-if="alerts.length" class="mt-alerts" aria-live="polite">
         <li v-for="a in alerts" :key="a.key"><b>{{ a.title }}</b> {{ a.body }}</li>
@@ -191,6 +277,7 @@ onBeforeUnmount(stop)
 .mt-muted { color: #8ea6b8; margin: 0.3rem 0; }
 .mt-error { color: #ff8a8a; margin: 0.3rem 0; }
 .mt-result { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.mt-notify { color: #ffc857; margin: 0.3rem 0; }
 .mt-verdict--minted { color: #7fe08f; }
 .mt-verdict--notMinted { color: #ffc857; }
 .mt-verdict--unregistered { color: #ff8a8a; }
