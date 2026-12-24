@@ -56,3 +56,7 @@ export function decodeTransferItems(log) {
 export function explorerTokenUrl(id) {
   return `https://msu-explorer.xangle.io/nfts/erc1155/${CONSUME_CONTRACT}/${id}/transfers`
 }
+
+export function marketInventoryUrl(address) {
+  return `https://msu.io/marketplace/inventory/${address}`
+}

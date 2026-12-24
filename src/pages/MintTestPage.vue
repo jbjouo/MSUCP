@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMintWatch } from '../composables/useMintWatch.js'
-import { explorerTokenUrl, parseTokenId } from '../constants/mintChain.js'
+import { explorerTokenUrl, marketInventoryUrl, parseTokenId } from '../constants/mintChain.js'
 
 const { t } = useI18n()
 const { state, start, stop, addWatch, removeWatch, setWatchMode, queryMint } = useMintWatch()
@@ -245,7 +245,10 @@ onBeforeUnmount(() => {
               <td>{{ e.block }}</td>
               <td><a :href="explorerTokenUrl(e.id)" target="_blank" rel="noopener">{{ e.id }}</a></td>
               <td>{{ fmt(e.amount) }}</td>
-              <td :title="e.to">{{ short(e.to) }}</td>
+              <td :title="e.to">
+                {{ short(e.to) }}
+                <a class="mt-jump" :href="marketInventoryUrl(e.to)" target="_blank" rel="noopener" :aria-label="t('mintTest.openInventoryOf', { address: e.to })">{{ t('mintTest.openInventory') }} ↗</a>
+              </td>
               <td :title="e.tx">{{ short(e.tx) }}</td>
               <td>
                 <span v-if="e.first" class="mt-tag mt-tag--first">{{ t('mintTest.first') }}</span>
@@ -289,6 +292,8 @@ onBeforeUnmount(() => {
 .mt-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mt-table th, .mt-table td { text-align: left; padding: 0.3rem 0.6rem; border-bottom: 1px solid #2f3642; }
 .mt-table th { position: sticky; top: 0; background: #1a1f2c; color: #8ea6b8; }
+.mt-page .mt-jump { margin-left: 6px; padding: 1px 6px; font-size: 0.7rem; color: #fff; background: #232838; border: 1px solid #3d4554; border-radius: 4px; text-decoration: none; }
+.mt-page .mt-jump:hover { border-color: #7cc4f0; }
 .mt-hit { background: #2d2a1c; }
 .mt-tag { font-size: 0.7rem; padding: 1px 6px; border-radius: 4px; background: #2f7099; color: #fff; margin-right: 4px; }
 .mt-tag--first { background: #ffc857; color: #1a1a1a; }

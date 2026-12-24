@@ -1786,6 +1786,8 @@
     "itemId": "道具 ID",
     "amount": "數量",
     "receiver": "接收地址",
+    "openInventory": "背包",
+    "openInventoryOf": "在 MSU 市場開啟 {address} 的背包",
     "tx": "交易",
     "first": "首次",
     "new": "新",

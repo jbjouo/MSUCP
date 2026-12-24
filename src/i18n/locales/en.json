@@ -1786,6 +1786,8 @@
     "itemId": "Item ID",
     "amount": "Amount",
     "receiver": "Receiver",
+    "openInventory": "Inventory",
+    "openInventoryOf": "Open the inventory of {address} on MSU Marketplace",
     "tx": "Transaction",
     "first": "First",
     "new": "New",
